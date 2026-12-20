@@ -1,0 +1,316 @@
+/* ============================================================================
+ * BRIGHTENED ROYAL RAJASTHANI HERITAGE PALACE — Theme Design Tokens
+ * Primary palette matches the approved Jaipur Rose-Coral & Champagne Gold mockup.
+ * All 4 palettes share the exact same Jharokha arch architecture, gold filigree,
+ * peacock scrollwork, hanging pearl tassels, and ivory-pearl inner cards.
+ * ============================================================================ */
+
+:root,
+[data-palette="jaipur-rose-coral"] {
+  --palette-name: "Jaipur Rose-Coral & Champagne Gold";
+
+  /* Luminous outer silk/stone wall gradient (NOT dark maroon!) */
+  --bg-outer-top: #E46F7F;
+  --bg-outer-mid: #D15366;
+  --bg-outer-deep: #B93F53;
+  --bg-outer-glow: rgba(255, 224, 210, 0.28);
+
+  /* Luminous ivory-pearl inner Jharokha cards */
+  --card-ivory-top: #FFFDF7;
+  --card-ivory-base: #FAF2E4;
+  --card-ivory-tint: #F3E5CE;
+  --card-border-soft: rgba(216, 177, 101, 0.55);
+  --card-shadow: 0 18px 42px rgba(120, 32, 48, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  /* Sunlit Champagne Gold filigree & trim */
+  --gold-bright: #F4DCA0;
+  --gold-mid: #DFBA6B;
+  --gold-deep: #B48B3E;
+  --gold-ink: #8A6420;
+  --gold-gradient: linear-gradient(135deg, #F6E2AE 0%, #DFBA6B 40%, #C29642 75%, #F2D794 100%);
+
+  /* Typography colors (WCAG AA legible on warm ivory) */
+  --text-heading: #9C7329;
+  --text-accent-rose: #A9354C;
+  --text-body: #5C4026;
+  --text-muted: #7C5C3D;
+  --text-on-outer: #FFF6E0;
+
+  /* Ornate CTA button */
+  --btn-bg-start: #DF5D76;
+  --btn-bg-end: #BF3E58;
+  --btn-text: #FFF6DC;
+  --btn-border: #EED08B;
+  --btn-shadow: 0 8px 20px rgba(135, 32, 54, 0.34);
+
+  /* Damask watermark & subtle mandala rings */
+  --watermark-color: rgba(186, 142, 62, 0.14);
+  --divider-color: rgba(206, 165, 86, 0.72);
+
+  /* Multi-color particle hues (marigold + rose + ivory + gold) */
+  --petal-1: #F59E0B; /* Fresh marigold orange */
+  --petal-2: #EA7A16; /* Deep genda saffron */
+  --petal-3: #E1496B; /* Crimson rose */
+  --petal-4: #F5A3B7; /* Soft blush rose */
+  --petal-5: #FFF3D9; /* Warm jasmine ivory */
+  --sparkle-color: #F6DE9B;
+  --butterfly-a: #E89EB8;
+  --butterfly-b: #C4A3E0;
+  --butterfly-c: #F7C77A;
+
+  /* Fonts */
+  --font-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --font-heading: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-script: "Great Vibes", "Pinyon Script", cursive;
+  --font-body: "Lora", "Cormorant Garamond", Georgia, serif;
+  --font-ui: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+/* Optional same-theme color palette 2: Udaipur Saffron Marigold & Ivory */
+[data-palette="udaipur-marigold"] {
+  --palette-name: "Udaipur Marigold & Champagne";
+  --bg-outer-top: #F2AD4E;
+  --bg-outer-mid: #E08728;
+  --bg-outer-deep: #C46619;
+  --bg-outer-glow: rgba(255, 245, 210, 0.32);
+  --card-ivory-top: #FFFDF8;
+  --card-ivory-base: #FCF5E6;
+  --card-ivory-tint: #F6E9CE;
+  --card-shadow: 0 18px 42px rgba(138, 66, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --text-heading: #8C4710;
+  --text-accent-rose: #9E2A3B;
+  --btn-bg-start: #A93040;
+  --btn-bg-end: #7E1E2B;
+  --btn-text: #FFF3D4;
+  --btn-border: #F2D28B;
+  --btn-shadow: 0 8px 20px rgba(126, 30, 43, 0.32);
+  --petal-1: #FBBF24;
+  --petal-2: #EA580C;
+  --petal-3: #DC2626;
+  --petal-4: #FDE68A;
+  --petal-5: #FFFBEB;
+  --butterfly-a: #F9C74F;
+  --butterfly-b: #F8961E;
+  --butterfly-c: #F48FB1;
+}
+
+/* Optional same-theme color palette 3: Pushkar Lotus Blush & Rose Gold */
+[data-palette="pushkar-lotus-blush"] {
+  --palette-name: "Pushkar Lotus Blush & Rose Gold";
+  --bg-outer-top: #F0B6C1;
+  --bg-outer-mid: #DF93A4;
+  --bg-outer-deep: #C87185;
+  --bg-outer-glow: rgba(255, 244, 240, 0.42);
+  --card-ivory-top: #FFFDFC;
+  --card-ivory-base: #FCF3EF;
+  --card-ivory-tint: #F4E4DC;
+  --card-shadow: 0 18px 42px rgba(140, 62, 82, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --gold-bright: #F4DFB4;
+  --gold-mid: #D6AE6F;
+  --gold-deep: #AC7F3E;
+  --gold-ink: #8C6025;
+  --text-heading: #8A2E4B;
+  --text-accent-rose: #A3425E;
+  --btn-bg-start: #B84A69;
+  --btn-bg-end: #91304C;
+  --btn-text: #FFF8EE;
+  --btn-border: #EFD29A;
+  --btn-shadow: 0 8px 20px rgba(145, 48, 76, 0.28);
+  --petal-1: #F472B6;
+  --petal-2: #FBCFE8;
+  --petal-3: #F59E0B;
+  --petal-4: #C4B5FD;
+  --petal-5: #FFFFFF;
+  --butterfly-a: #C4A3E0;
+  --butterfly-b: #F4A7BA;
+  --butterfly-c: #93C5FD;
+}
+
+/* Optional same-theme color palette 4: Jodhpur Royal Sage-Mint & Champagne */
+[data-palette="jodhpur-sage-palace"] {
+  --palette-name: "Jodhpur Royal Sage & Champagne";
+  --bg-outer-top: #6FA99B;
+  --bg-outer-mid: #4D887A;
+  --bg-outer-deep: #376B5F;
+  --bg-outer-glow: rgba(235, 250, 240, 0.26);
+  --card-ivory-top: #FFFDF8;
+  --card-ivory-base: #F6F1E4;
+  --card-ivory-tint: #EAE2CF;
+  --card-shadow: 0 18px 42px rgba(28, 66, 56, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --text-heading: #2E6154;
+  --text-accent-rose: #B45368;
+  --btn-bg-start: #C85C72;
+  --btn-bg-end: #9E3E52;
+  --btn-text: #FFF6E3;
+  --btn-border: #EAD090;
+  --btn-shadow: 0 8px 20px rgba(34, 74, 64, 0.28);
+  --petal-1: #F48FB1; /* Lotus pink */
+  --petal-2: #FBCFE8;
+  --petal-3: #F59E0B; /* Marigold accent */
+  --petal-4: #E6F4EA;
+  --petal-5: #FFFBEB;
+  --butterfly-a: #F4A7BA;
+  --butterfly-b: #FDE68A;
+  --butterfly-c: #A7F3D0;
+}
+
+/* -------------------- Shared Royal Heritage Utility Classes -------------------- */
+
+.royal-outer-canvas {
+  background:
+    radial-gradient(circle at 50% 18%, var(--bg-outer-glow), transparent 58%),
+    radial-gradient(circle at 12% 82%, rgba(255, 210, 175, 0.16), transparent 46%),
+    linear-gradient(180deg, var(--bg-outer-top) 0%, var(--bg-outer-mid) 48%, var(--bg-outer-deep) 100%);
+  color: var(--text-body);
+  position: relative;
+  overflow-x: hidden;
+  transition: background 0.6s ease;
+}
+
+/* Subtle artisanal paper texture overlay */
+.royal-paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: radial-gradient(#fff8e6 0.6px, transparent 0.6px), radial-gradient(#5a2010 0.6px, transparent 0.6px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  z-index: 1;
+}
+
+.royal-ivory-card {
+  background: linear-gradient(180deg, var(--card-ivory-top) 0%, var(--card-ivory-base) 68%, var(--card-ivory-tint) 100%);
+  border: 1.5px solid var(--gold-mid);
+  box-shadow: var(--card-shadow);
+  position: relative;
+}
+
+.royal-ivory-card::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(212, 175, 92, 0.42);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Scalloped Rajasthani Jharokha Arch silhouette */
+.jharokha-arch-frame {
+  border-top-left-radius: 50% 18%;
+  border-top-right-radius: 50% 18%;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  clip-path: polygon(
+    50% 0%, 56% 3%, 65% 5%, 73% 9%, 80% 14%, 85% 19%, 89% 25%, 94% 29%,
+    98% 35%, 100% 42%, 100% 100%, 0% 100%, 0% 42%, 2% 35%, 6% 29%, 11% 25%,
+    15% 19%, 20% 14%, 27% 9%, 35% 5%, 44% 3%
+  );
+}
+
+/* Photo triple-arch rounding */
+.royal-photo-arch {
+  border-top-left-radius: 999px;
+  border-top-right-radius: 999px;
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+  border: 2.5px solid var(--gold-mid);
+  box-shadow: 0 10px 26px rgba(120, 48, 36, 0.18), inset 0 0 0 1px rgba(255, 250, 232, 0.7);
+  overflow: hidden;
+}
+
+/* Gleaming antique gold CTA button */
+.royal-cta-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--btn-bg-start) 0%, var(--btn-bg-end) 100%);
+  color: var(--btn-text);
+  border: 2px solid var(--btn-border);
+  box-shadow: var(--btn-shadow), inset 0 0 0 1.5px rgba(255, 240, 200, 0.35);
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.royal-cta-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.06);
+}
+
+.royal-cta-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 210, 0.42), transparent);
+  transform: skewX(-24deg);
+  animation: royal-shimmer 4.2s infinite ease-in-out;
+}
+
+/* Gold text shine */
+.royal-gold-text {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* -------------------- Keyframe Animations -------------------- */
+
+@keyframes royal-shimmer {
+  0%, 60% { left: -100%; }
+  100% { left: 160%; }
+}
+
+@keyframes tassel-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes mandala-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lotus-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.03); }
+}
+
+@keyframes scroll-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+.animate-tassel-sway {
+  transform-origin: top center;
+  animation: tassel-sway 4.8s ease-in-out infinite;
+}
+
+.animate-mandala-slow {
+  animation: mandala-spin-slow 64s linear infinite;
+}
+
+.animate-lotus-float {
+  animation: lotus-float 3.8s ease-in-out infinite;
+}
+
+.animate-scroll-bounce {
+  animation: scroll-bounce 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tassel-sway,
+  .animate-mandala-slow,
+  .animate-lotus-float,
+  .animate-scroll-bounce,
+  .royal-cta-btn::before {
+    animation: none !important;
+  }
+}
