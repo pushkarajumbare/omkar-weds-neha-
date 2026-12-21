@@ -6,7 +6,6 @@ import {
   Clock,
   ExternalLink,
   Heart,
-  Instagram,
   MapPin,
   MessageCircle,
   Navigation,
@@ -944,19 +943,6 @@ export function App() {
                 >
                   {isMr ? mr.footer.creditLine : weddingData.footer.footerCreditLine}
                 </p>
-
-                <div className="mt-4 flex justify-center">
-                  <a
-                    href="https://www.instagram.com/pushkaraj_umbare/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-royal-ui text-[10px] font-normal tracking-[0.04em] opacity-55 transition-opacity hover:opacity-85"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    <Instagram className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>@pushakaj umbare</span>
-                  </a>
-                </div>
               </motion.div>
             </div>
           </footer>
