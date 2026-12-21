@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { motion } from "framer-motion";
 import { CalendarPlus, ExternalLink, Sparkles } from "lucide-react";
 import { weddingData } from "../data/weddingData";
@@ -38,38 +38,112 @@ function toMrDigits(numStr: string): string {
   return numStr.replace(/\d/g, (d) => map[Number(d)]);
 }
 
-export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps) {
+/**
+ * Isolated memoized countdown component so ticking every second does NOT
+ * re-render the Scratch Card canvas or interrupt active scratching gestures.
+ */
+const CountdownPill = memo(function CountdownPill({ lang }: { lang: "en" | "mr" }) {
   const isMr = lang === "mr";
   const mr = weddingData.mr.scratch;
-
-  const [revealed, setRevealed] = useState(!weddingData.theme.enableScratchReveal);
-  const [percent, setPercent] = useState(0);
   const [countdown, setCountdown] = useState<CountdownParts>(() => getCountdown());
-  const [calSaved, setCalSaved] = useState(false);
-
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const scratchingRef = useRef(false);
-  const strokesRef = useRef(0);
 
   useEffect(() => {
     const id = window.setInterval(() => setCountdown(getCountdown()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
+  const fmtVal = (n: number) => {
+    const s = String(n).padStart(2, "0");
+    return isMr ? toMrDigits(s) : s;
+  };
+
+  const units = [
+    { label: isMr ? mr.units.days : "DAYS", value: fmtVal(countdown.days) },
+    { label: isMr ? mr.units.hours : "HOURS", value: fmtVal(countdown.hours) },
+    { label: isMr ? mr.units.minutes : "MINUTES", value: fmtVal(countdown.minutes) },
+    { label: isMr ? mr.units.seconds : "SECONDS", value: fmtVal(countdown.seconds) },
+  ];
+
+  return (
+    <div className="royal-ivory-card mx-auto mt-9 max-w-xl rounded-full px-4 py-5 sm:px-7">
+      {countdown.passed ? (
+        <p
+          className="font-royal-script text-3xl sm:text-4xl"
+          style={{ color: "var(--text-accent-rose)" }}
+        >
+          {isMr ? mr.countdownDone : "Celebrating Together!"}
+        </p>
+      ) : (
+        <div
+          className="grid grid-cols-4 divide-x divide-[#DFBA6B]/45"
+          role="timer"
+          aria-label="Countdown to wedding ceremony"
+        >
+          {units.map((u) => (
+            <div key={u.label} className="px-1 text-center sm:px-2">
+              <p
+                className="font-cinzel text-2xl font-semibold tabular-nums sm:text-3xl"
+                style={{ color: "var(--text-accent-rose)" }}
+              >
+                {u.value}
+              </p>
+              <p
+                className="mt-1 font-royal-ui text-[9px] font-semibold tracking-[0.18em] sm:text-[10px]"
+                style={{ color: "var(--gold-ink)" }}
+              >
+                {u.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps) {
+  const isMr = lang === "mr";
+  const mr = weddingData.mr.scratch;
+
+  const [revealed, setRevealed] = useState(!weddingData.theme.enableScratchReveal);
+  const [percent, setPercent] = useState(0);
+  const [calSaved, setCalSaved] = useState(false);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scratchingRef = useRef(false);
+  const hasScratchedRef = useRef(false);
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const lastCheckTimeRef = useRef(0);
+  const lastPercentRef = useRef(0);
+  const revealedRef = useRef(revealed);
+  const calTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    revealedRef.current = revealed;
+  }, [revealed]);
+
+  useEffect(() => {
+    return () => {
+      if (calTimerRef.current !== null) window.clearTimeout(calTimerRef.current);
+    };
+  }, []);
+
   const paintFoil = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || revealed) return;
+    if (!canvas || revealedRef.current) return;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(240, Math.round(rect.width));
     const h = Math.max(200, Math.round(rect.height));
 
     canvas.width = w * dpr;
     canvas.height = h * dpr;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
 
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, "#F3D999");
@@ -103,73 +177,144 @@ export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps)
       : '500 11px "Cinzel", Georgia, serif';
     ctx.fillStyle = "#6B451B";
     ctx.fillText(isMr ? mr.foilLine2 : "OUR WEDDING DATE", w / 2, h / 2 + 18);
-  }, [isMr, mr.foilLine1, mr.foilLine2, revealed]);
+  }, [isMr, mr.foilLine1, mr.foilLine2]);
+
+  // Only paint foil initially or when language changes BEFORE scratching starts
+  useEffect(() => {
+    if (!hasScratchedRef.current && !revealedRef.current) {
+      paintFoil();
+    }
+  }, [paintFoil]);
 
   useEffect(() => {
-    paintFoil();
+    let resizeTimer: number | null = null;
     const onResize = () => {
-      if (strokesRef.current === 0) paintFoil();
+      if (hasScratchedRef.current || revealedRef.current) return;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!hasScratchedRef.current && !revealedRef.current) paintFoil();
+      }, 150);
     };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
+    };
   }, [paintFoil]);
 
   const completeReveal = useCallback(() => {
-    if (revealed) return;
+    if (revealedRef.current) return;
+    revealedRef.current = true;
+    scratchingRef.current = false;
+    lastPointRef.current = null;
     setRevealed(true);
     setPercent(100);
     onRevealBurst();
-  }, [onRevealBurst, revealed]);
+  }, [onRevealBurst]);
 
-  const scratchAt = (clientX: number, clientY: number) => {
+  const computeProgress = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || revealed) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = canvas.width / Math.max(1, rect.width);
-    const x = (clientX - rect.left) * dpr;
-    const y = (clientY - rect.top) * dpr;
-    const ctx = canvas.getContext("2d");
+    if (!canvas || revealedRef.current) return;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
 
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();
-    ctx.arc(x, y, 28 * dpr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-
-    strokesRef.current += 1;
-    if (strokesRef.current % 5 === 0) {
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let cleared = 0;
-      let total = 0;
-      const step = 4 * 24;
-      for (let i = 3; i < data.length; i += step) {
-        total += 1;
-        if (data[i] < 128) cleared += 1;
-      }
-      const pct = Math.min(100, Math.round((cleared / Math.max(1, total)) * 100));
-      setPercent(pct);
-      if (pct >= 42) completeReveal();
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let cleared = 0;
+    let total = 0;
+    // Coarse stride sampling for instant mobile performance
+    const step = 4 * 32;
+    for (let i = 3; i < data.length; i += step) {
+      total += 1;
+      if (data[i] < 128) cleared += 1;
     }
+    const pct = Math.min(100, Math.round((cleared / Math.max(1, total)) * 100));
+    if (pct !== lastPercentRef.current) {
+      lastPercentRef.current = pct;
+      setPercent(pct);
+    }
+    if (pct >= 42) completeReveal();
+  }, [completeReveal]);
+
+  const scratchAt = useCallback(
+    (clientX: number, clientY: number, isStart = false) => {
+      const canvas = canvasRef.current;
+      if (!canvas || revealedRef.current) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+
+      // Coordinates in logical CSS pixels matching ctx transform
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return;
+
+      hasScratchedRef.current = true;
+      ctx.globalCompositeOperation = "destination-out";
+
+      if (isStart || !lastPointRef.current) {
+        ctx.beginPath();
+        ctx.arc(x, y, 26, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Continuous smooth stroke eliminates gaps during fast drags/swipes
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 52;
+        ctx.beginPath();
+        ctx.moveTo(lastPointRef.current.x, lastPointRef.current.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      lastPointRef.current = { x, y };
+
+      // Throttle expensive getImageData check to at most once every 120ms
+      const now = performance.now();
+      if (now - lastCheckTimeRef.current > 120) {
+        lastCheckTimeRef.current = now;
+        computeProgress();
+      }
+    },
+    [computeProgress]
+  );
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (revealedRef.current) return;
+    scratchingRef.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unsupported
+    }
+    scratchAt(e.clientX, e.clientY, true);
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!scratchingRef.current || revealedRef.current) return;
+    scratchAt(e.clientX, e.clientY, false);
+  };
+
+  const endScratch = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!scratchingRef.current) return;
+    scratchingRef.current = false;
+    lastPointRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
+    computeProgress();
   };
 
   const handleDownloadIcs = () => {
     downloadWeddingIcs();
     setCalSaved(true);
-    window.setTimeout(() => setCalSaved(false), 2600);
+    if (calTimerRef.current !== null) window.clearTimeout(calTimerRef.current);
+    calTimerRef.current = window.setTimeout(() => setCalSaved(false), 2600);
   };
-
-  const fmtVal = (n: number) => {
-    const s = String(n).padStart(2, "0");
-    return isMr ? toMrDigits(s) : s;
-  };
-
-  const units = [
-    { label: isMr ? mr.units.days : "DAYS", value: fmtVal(countdown.days) },
-    { label: isMr ? mr.units.hours : "HOURS", value: fmtVal(countdown.hours) },
-    { label: isMr ? mr.units.minutes : "MINUTES", value: fmtVal(countdown.minutes) },
-    { label: isMr ? mr.units.seconds : "SECONDS", value: fmtVal(countdown.seconds) },
-  ];
 
   return (
     <section
@@ -270,22 +415,12 @@ export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps)
             {!revealed && (
               <canvas
                 ref={canvasRef}
-                className="absolute inset-0 z-10 h-full w-full cursor-pointer touch-none rounded-2xl"
-                onPointerDown={(e) => {
-                  scratchingRef.current = true;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  scratchAt(e.clientX, e.clientY);
-                }}
-                onPointerMove={(e) => {
-                  if (!scratchingRef.current) return;
-                  scratchAt(e.clientX, e.clientY);
-                }}
-                onPointerUp={() => {
-                  scratchingRef.current = false;
-                }}
-                onPointerCancel={() => {
-                  scratchingRef.current = false;
-                }}
+                className="absolute inset-0 z-10 h-full w-full cursor-pointer select-none touch-none rounded-2xl"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={endScratch}
+                onPointerCancel={endScratch}
+                onPointerLeave={endScratch}
                 aria-label={isMr ? mr.foilLine1 : "Scratch to reveal our wedding date"}
               />
             )}
@@ -347,40 +482,8 @@ export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps)
           </a>
         </div>
 
-        {/* Live 4-Column Countdown Pill */}
-        <div className="royal-ivory-card mx-auto mt-9 max-w-xl rounded-full px-4 py-5 sm:px-7">
-          {countdown.passed ? (
-            <p
-              className="font-royal-script text-3xl sm:text-4xl"
-              style={{ color: "var(--text-accent-rose)" }}
-            >
-              {isMr ? mr.countdownDone : "Celebrating Together!"}
-            </p>
-          ) : (
-            <div
-              className="grid grid-cols-4 divide-x divide-[#DFBA6B]/45"
-              role="timer"
-              aria-label="Countdown to wedding ceremony"
-            >
-              {units.map((u) => (
-                <div key={u.label} className="px-1 text-center sm:px-2">
-                  <p
-                    className="font-cinzel text-2xl font-semibold tabular-nums sm:text-3xl"
-                    style={{ color: "var(--text-accent-rose)" }}
-                  >
-                    {u.value}
-                  </p>
-                  <p
-                    className="mt-1 font-royal-ui text-[9px] font-semibold tracking-[0.18em] sm:text-[10px]"
-                    style={{ color: "var(--gold-ink)" }}
-                  >
-                    {u.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Isolated Live 4-Column Countdown Pill */}
+        <CountdownPill lang={lang} />
       </motion.div>
     </section>
   );

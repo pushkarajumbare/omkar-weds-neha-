@@ -1,11 +1,14 @@
 import React, { useEffect, useRef } from "react";
 
+const MAX_BURST_PARTICLES = 60;
+
 /**
- * Calm, unobtrusive HTML5 Canvas Particle Engine:
- *  - Subtle ambient petals (10–12 mobile, 14–16 desktop), soft opacity (0.28–0.44)
- *  - Maximum 2 delicate butterflies drifting near left/right edges away from reading text
- *  - Minimal soft champagne-gold sparkles (~10)
- *  - Full-opacity celebratory 36-petal burst shower on `burstTrigger` (TAP TO OPEN / Scratch reveal)
+ * High-performance 60fps HTML5 Canvas Particle Engine:
+ *  - Pre-renders petal sprites onto tiny offscreen canvases ONCE per palette
+ *    (eliminates thousands of per-frame CanvasGradient allocations that caused slowdowns/freezing)
+ *  - Pauses automatically on hidden tabs (`visibilitychange`) and resumes cleanly
+ *  - Debounces window resize events so mobile URL-bar changes stay smooth
+ *  - Caps burst particles so repeated Replay Welcome clicks never accumulate memory
  */
 export default function PetalCanvas({
   paletteKey = "pushkar-lotus-blush",
@@ -18,6 +21,7 @@ export default function PetalCanvas({
 }) {
   const canvasRef = useRef(null);
   const particlesRef = useRef([]);
+  const spritesRef = useRef([]);
 
   useEffect(() => {
     const prefersReduced =
@@ -28,6 +32,7 @@ export default function PetalCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     const readPalette = () => {
       const styles = getComputedStyle(document.documentElement);
@@ -50,14 +55,50 @@ export default function PetalCanvas({
     };
 
     const colors = readPalette();
+
+    // Pre-render each petal color once onto a small reusable offscreen canvas sprite
+    const buildPetalSprite = (color) => {
+      const spriteSize = 48;
+      const half = spriteSize / 2;
+      const rx = 11;
+      const ry = 16;
+      const off = document.createElement("canvas");
+      off.width = spriteSize;
+      off.height = spriteSize;
+      const octx = off.getContext("2d");
+      if (!octx) return off;
+
+      octx.translate(half, half);
+      const grad = octx.createRadialGradient(-rx * 0.2, -ry * 0.2, 1, 0, 0, ry);
+      grad.addColorStop(0, "#FFF9EE");
+      grad.addColorStop(0.32, color);
+      grad.addColorStop(1, color);
+      octx.fillStyle = grad;
+
+      octx.beginPath();
+      octx.moveTo(0, ry);
+      octx.bezierCurveTo(rx * 1.35, ry * 0.3, rx * 1.2, -ry * 0.9, 0, -ry * 0.72);
+      octx.bezierCurveTo(-rx * 1.2, -ry * 0.9, -rx * 1.35, ry * 0.3, 0, ry);
+      octx.closePath();
+      octx.fill();
+      return off;
+    };
+
+    spritesRef.current = colors.petals.map(buildPetalSprite);
+
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
+    let resizeTimer = null;
     const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        resizeTimer = null;
+      }, 150);
     };
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
 
     const isMobile = width < 640;
     const countMap = {
@@ -73,8 +114,7 @@ export default function PetalCanvas({
       kind: "petal",
       x: Math.random() * width,
       y: fromTop ? -28 - Math.random() * 80 : Math.random() * height,
-      rx: 5 + Math.random() * 5,
-      ry: 7.8 + Math.random() * 6.5,
+      scale: 0.48 + Math.random() * 0.42,
       vy: 0.4 + Math.random() * 0.62,
       vx: -0.25 + Math.random() * 0.5,
       swayAmp: 0.4 + Math.random() * 0.78,
@@ -85,7 +125,7 @@ export default function PetalCanvas({
       tilt: Math.random() * Math.PI * 2,
       vTilt: 0.014 + Math.random() * 0.024,
       opacity: 0.34 + Math.random() * 0.18,
-      color: colors.petals[Math.floor(Math.random() * colors.petals.length)],
+      spriteIdx: Math.floor(Math.random() * spritesRef.current.length),
     });
 
     const makeButterfly = (idx) => {
@@ -122,25 +162,18 @@ export default function PetalCanvas({
     ];
 
     const drawPetal = (p) => {
+      const sprite = spritesRef.current[p.spriteIdx];
+      if (!sprite) return;
+      const drawSize = sprite.width * p.scale;
+      const half = drawSize / 2;
+      const flip = Math.max(0.3, Math.abs(Math.cos(p.tilt)));
+
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      const flip = Math.max(0.3, Math.abs(Math.cos(p.tilt)));
       ctx.scale(flip, 1);
       ctx.globalAlpha = p.opacity;
-
-      const grad = ctx.createRadialGradient(-p.rx * 0.2, -p.ry * 0.2, 1, 0, 0, p.ry);
-      grad.addColorStop(0, "#FFF9EE");
-      grad.addColorStop(0.32, p.color);
-      grad.addColorStop(1, p.color);
-      ctx.fillStyle = grad;
-
-      ctx.beginPath();
-      ctx.moveTo(0, p.ry);
-      ctx.bezierCurveTo(p.rx * 1.35, p.ry * 0.3, p.rx * 1.2, -p.ry * 0.9, 0, -p.ry * 0.72);
-      ctx.bezierCurveTo(-p.rx * 1.2, -p.ry * 0.9, -p.rx * 1.35, p.ry * 0.3, 0, p.ry);
-      ctx.closePath();
-      ctx.fill();
+      ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
       ctx.restore();
     };
 
@@ -182,12 +215,16 @@ export default function PetalCanvas({
       ctx.restore();
     };
 
-    let rafId;
+    let rafId = null;
+    let isRunning = false;
+
     const render = () => {
+      if (!isRunning) return;
       ctx.clearRect(0, 0, width, height);
 
-      for (let i = particlesRef.current.length - 1; i >= 0; i--) {
-        const p = particlesRef.current[i];
+      const list = particlesRef.current;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i];
 
         if (p.kind === "petal") {
           p.phase += p.swaySpeed;
@@ -202,7 +239,7 @@ export default function PetalCanvas({
 
           if (p.y > height + 40 || p.x < -50 || p.x > width + 50 || (p.isBurst && p.opacity <= 0.02)) {
             if (p.isBurst) {
-              particlesRef.current.splice(i, 1);
+              list.splice(i, 1);
               continue;
             }
             Object.assign(p, makePetal(true));
@@ -213,7 +250,6 @@ export default function PetalCanvas({
           p.x += p.vx;
           p.y += p.vy + Math.sin(p.wingPhase * 0.25) * 0.28;
 
-          // Keep butterflies gently near the outer edges away from center reading column
           if (p.side === "left") {
             if (p.x < 10) p.vx = Math.abs(p.vx);
             if (p.x > width * 0.22) p.vx = -Math.abs(p.vx);
@@ -238,33 +274,52 @@ export default function PetalCanvas({
       rafId = requestAnimationFrame(render);
     };
 
-    render();
+    const startLoop = () => {
+      if (isRunning || document.hidden) return;
+      isRunning = true;
+      rafId = requestAnimationFrame(render);
+    };
+
+    const stopLoop = () => {
+      isRunning = false;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [paletteKey, enablePetals, enableButterflies, enableSparkles, density]);
 
-  // Lively celebratory 36-petal burst shower on TAP TO OPEN or Scratch Card reveal
+  // Celebratory 44-petal burst shower (capped to prevent unbounded memory growth)
   useEffect(() => {
-    if (!burstTrigger) return;
-    const styles = getComputedStyle(document.documentElement);
-    const palette = [
-      styles.getPropertyValue("--petal-1").trim() || "#F472B6",
-      styles.getPropertyValue("--petal-3").trim() || "#F59E0B",
-      styles.getPropertyValue("--petal-4").trim() || "#E3A7B8",
-      styles.getPropertyValue("--petal-5").trim() || "#FFF8F0",
-    ];
+    if (!burstTrigger || !spritesRef.current.length) return;
+    const list = particlesRef.current;
+    const currentBursts = list.reduce((acc, p) => (p.isBurst ? acc + 1 : acc), 0);
+    const toAdd = Math.max(0, Math.min(44, MAX_BURST_PARTICLES - currentBursts));
+    if (toAdd === 0) return;
+
     const w = window.innerWidth;
-    for (let i = 0; i < 44; i++) {
-      particlesRef.current.push({
+    for (let i = 0; i < toAdd; i++) {
+      list.push({
         kind: "petal",
         isBurst: true,
         x: w * 0.5 + (Math.random() - 0.5) * 220,
         y: window.innerHeight * 0.36,
-        rx: 7 + Math.random() * 8,
-        ry: 10 + Math.random() * 10,
+        scale: 0.65 + Math.random() * 0.45,
         vx: (Math.random() - 0.5) * 6.5,
         vy: -3.0 + Math.random() * 5.0,
         swayAmp: 1.1,
@@ -275,7 +330,7 @@ export default function PetalCanvas({
         tilt: Math.random() * Math.PI * 2,
         vTilt: 0.055,
         opacity: 0.96,
-        color: palette[i % palette.length],
+        spriteIdx: i % spritesRef.current.length,
       });
     }
   }, [burstTrigger]);
