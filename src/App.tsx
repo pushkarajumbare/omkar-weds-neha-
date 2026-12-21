@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Calendar,
@@ -6,6 +6,7 @@ import {
   Clock,
   ExternalLink,
   Heart,
+  Instagram,
   MapPin,
   MessageCircle,
   Navigation,
@@ -23,18 +24,46 @@ import {
 import { RoyalWelcomeCover } from "./components/RoyalWelcomeCover";
 import { RoyalNavChrome } from "./components/RoyalNavChrome";
 import { RoyalScratchCard } from "./components/RoyalScratchCard";
-import { RoyalStoryTimeline } from "./components/RoyalStoryTimeline";
 import { RoyalImage } from "./components/RoyalImage";
 import { RoyalLightbox, type LightboxPhoto } from "./components/RoyalLightbox";
 
+const LANG_STORAGE_KEY = "omkar-neha-lang";
+
 export function App() {
+  const [lang, setLang] = useState<"en" | "mr">(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "mr" || saved === "en") return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return "en";
+  });
+
   const [coverVisible, setCoverVisible] = useState(true);
   const [burstTrigger, setBurstTrigger] = useState(0);
   const [showFamilyDirectory, setShowFamilyDirectory] = useState(false);
   const [activePalette, setActivePalette] = useState<string>(
-    weddingData.theme.activePalette || "jaipur-rose-coral"
+    weddingData.theme.activePalette || "pushkar-lotus-blush"
   );
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const isMr = lang === "mr";
+  const mr = weddingData.mr;
+
+  const handleChangeLang = useCallback((next: "en" | "mr") => {
+    setLang(next);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.setAttribute("data-lang", lang);
+  }, [lang]);
 
   // Sync palette attribute onto <html> before paint so gradients & PetalCanvas update instantly
   useLayoutEffect(() => {
@@ -43,12 +72,12 @@ export function App() {
     if (metaTheme) {
       const swatch =
         weddingData.theme.availablePalettes.find((p) => p.key === activePalette)
-          ?.swatch || "#D15366";
+          ?.swatch || "#DF93A4";
       metaTheme.setAttribute("content", swatch);
     }
   }, [activePalette]);
 
-  // Persistent root-level background audio controller (real copied reunited.mp3)
+  // Persistent root-level background audio controller (real copied reunited.mp3 — UNTOUCHED)
   const { audioRef, isPlaying, toggleMusic, unlockAndPlay, handleAudioError } =
     useAmbientAudio({
       src: weddingData.audio.src,
@@ -57,57 +86,14 @@ export function App() {
       fallbackSynthChimes: weddingData.audio.fallbackSynthChimes,
     });
 
-  // Collect all clickable photos into one unified Lightbox gallery
-  const lightboxPhotos: LightboxPhoto[] = useMemo(() => {
-    const items: LightboxPhoto[] = [
-      {
-        src: weddingData.gallery.heroLeft.src,
-        alt: weddingData.gallery.heroLeft.alt,
-        caption: weddingData.gallery.heroLeft.caption,
-      },
-      {
-        src: weddingData.gallery.heroCenter.src,
-        alt: weddingData.gallery.heroCenter.alt,
-        caption: weddingData.gallery.heroCenter.caption,
-      },
-      {
-        src: weddingData.gallery.heroRight.src,
-        alt: weddingData.gallery.heroRight.alt,
-        caption: weddingData.gallery.heroRight.caption,
-      },
-      ...weddingData.story.chapters.map((ch) => ({
-        src: ch.image,
-        alt: ch.imageAlt,
-        caption: ch.title,
-      })),
-      {
-        src: weddingData.gallery.footerPolaroidLeft.src,
-        alt: weddingData.gallery.footerPolaroidLeft.alt,
-        caption: weddingData.gallery.footerPolaroidLeft.caption,
-        grayscale: weddingData.gallery.footerPolaroidLeft.grayscale,
-      },
-      {
-        src: weddingData.gallery.footerPolaroidRight.src,
-        alt: weddingData.gallery.footerPolaroidRight.alt,
-        caption: weddingData.gallery.footerPolaroidRight.caption,
-        grayscale: weddingData.gallery.footerPolaroidRight.grayscale,
-      },
-    ];
-    return items.filter((item) => Boolean(item.src));
-  }, []);
-
-  const openLightboxFor = useCallback(
-    (photo: LightboxPhoto) => {
-      const idx = lightboxPhotos.findIndex(
-        (p) =>
-          p.src === photo.src &&
-          p.caption === photo.caption &&
-          Boolean(p.grayscale) === Boolean(photo.grayscale)
-      );
-      setLightboxIndex(idx >= 0 ? idx : 0);
+  // Single hero photo ONLY for Lightbox (no prev/next arrows since photos.length === 1)
+  const singleHeroPhoto: LightboxPhoto[] = [
+    {
+      src: weddingData.gallery.heroSingle.src,
+      alt: weddingData.gallery.heroSingle.alt,
+      caption: isMr ? mr.hero.photoCaption : weddingData.gallery.heroSingle.caption,
     },
-    [lightboxPhotos]
-  );
+  ];
 
   const handleOpenInvitation = useCallback(() => {
     setBurstTrigger((n) => n + 1);
@@ -124,13 +110,15 @@ export function App() {
     setBurstTrigger((n) => n + 1);
   }, []);
 
-  const enabledSubEvents = weddingData.subEvents.filter((ev) => ev.enabled);
-  const fullVenueAddress = [
-    weddingData.venue.addressLine1,
-    weddingData.venue.addressLine2,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const enabledSubEvents = isMr
+    ? mr.venue.subEvents
+    : weddingData.subEvents.filter((ev) => ev.enabled);
+
+  const fullVenueAddress = isMr
+    ? mr.venue.venueAddress
+    : [weddingData.venue.addressLine1, weddingData.venue.addressLine2]
+        .filter(Boolean)
+        .join(" ");
 
   const rsvpHref =
     weddingData.optionalRsvp.enabled && weddingData.optionalRsvp.whatsappNumber
@@ -155,7 +143,7 @@ export function App() {
           />
         )}
 
-        {/* 60fps Multi-Color Petals, Butterflies & Champagne Sparkles */}
+        {/* Calm Ambient Petals & 2 Edge Butterflies (lively burst on TAP TO OPEN / Scratch) */}
         <PetalCanvas
           paletteKey={activePalette}
           enablePetals={weddingData.theme.enablePetals}
@@ -163,16 +151,20 @@ export function App() {
           enableSparkles={weddingData.theme.enableGoldSparkles}
           density={weddingData.theme.petalDensity}
           burstTrigger={burstTrigger}
+          coverActive={coverVisible}
         />
 
         {/* Screen 0 — Full Brightened Royal Palace Welcome Cover Overlay */}
         <RoyalWelcomeCover
           visible={coverVisible}
+          lang={lang}
           onOpen={handleOpenInvitation}
         />
 
-        {/* Persistent Minimal Top-Right Pill + Slide-Over Drawer + Small Music Toggle */}
+        {/* Top-Right Pill (EN | मराठी + WELCOME + ≡) & Small Bottom-Right Music Toggle */}
         <RoyalNavChrome
+          lang={lang}
+          onChangeLang={handleChangeLang}
           activePalette={activePalette}
           onSelectPalette={setActivePalette}
           onReplayWelcome={handleReplayWelcome}
@@ -182,13 +174,13 @@ export function App() {
         />
 
         {/* ================================================================
-            SEAMLESS SINGLE-PAGE VERTICAL SCROLL (Sections 1 – 7)
+            SEAMLESS SINGLE-PAGE VERTICAL SCROLL
             ================================================================ */}
         <main className="relative z-10 w-full">
-          {/* ---------------- SECTION 1: Hero & Three-Arch Showcase ---------------- */}
+          {/* ---------------- SECTION 1: Hero & SINGLE Framed Couple Photo ---------------- */}
           <section
             id="hero"
-            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 pb-16 pt-20 sm:px-6 sm:pt-24"
+            className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 pb-16 pt-24 sm:px-6 sm:pt-28"
           >
             {/* Soft rotating mandala watermark */}
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
@@ -207,23 +199,27 @@ export function App() {
                 className="mt-2 font-cinzel text-[11px] font-semibold tracking-[0.28em]"
                 style={{ color: "var(--gold-ink)" }}
               >
-                {weddingData.event.eyebrow}
+                {isMr ? mr.hero.eyebrow : weddingData.event.eyebrow}
               </p>
 
               <DiamondDivider className="my-3 h-5 w-48" />
 
               <h1 className="font-royal-display mt-1 text-4xl font-bold leading-tight sm:text-6xl">
                 <span style={{ color: "var(--text-accent-rose)" }}>
-                  {weddingData.couple.groomFirstName.toUpperCase()}
+                  {isMr
+                    ? mr.welcome.groomFirstName
+                    : weddingData.couple.groomFirstName.toUpperCase()}
                 </span>{" "}
                 <span
                   className="font-royal-script text-4xl font-normal lowercase sm:text-6xl"
                   style={{ color: "var(--gold-deep)" }}
                 >
-                  {weddingData.couple.connectorWord}
+                  {isMr ? mr.welcome.connectorWord : weddingData.couple.connectorWord}
                 </span>{" "}
                 <span style={{ color: "var(--text-accent-rose)" }}>
-                  {weddingData.couple.brideFirstName.toUpperCase()}
+                  {isMr
+                    ? mr.welcome.brideFirstName
+                    : weddingData.couple.brideFirstName.toUpperCase()}
                 </span>
               </h1>
 
@@ -231,105 +227,41 @@ export function App() {
                 className="mt-2.5 font-royal-heading text-lg font-medium tracking-wide sm:text-xl"
                 style={{ color: "var(--text-body)" }}
               >
-                {weddingData.couple.groomFullName}
+                {isMr ? mr.hero.groomFullName : weddingData.couple.groomFullName}
                 <span className="mx-2" style={{ color: "var(--gold-deep)" }}>
                   &amp;
                 </span>
-                {weddingData.couple.brideFullName}
+                {isMr ? mr.hero.brideFullName : weddingData.couple.brideFullName}
               </p>
 
-              {/* Three Side-by-Side Gold-Trimmed Photo Arches */}
-              <div className="mt-9 grid w-full max-w-2xl grid-cols-3 items-end gap-2.5 sm:gap-5">
-                {/* Left Arch */}
-                <figure className="flex flex-col items-center">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openLightboxFor({
-                        src: weddingData.gallery.heroLeft.src,
-                        alt: weddingData.gallery.heroLeft.alt,
-                        caption: weddingData.gallery.heroLeft.caption,
-                      })
-                    }
-                    className="royal-photo-arch group block aspect-[3/4] w-full bg-[#FAF2E4] p-0 transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <RoyalImage
-                      src={weddingData.gallery.heroLeft.src}
-                      alt={weddingData.gallery.heroLeft.alt}
-                      loading="eager"
-                      className="group-hover:scale-[1.04]"
-                    />
-                  </button>
-                  <figcaption
-                    className="mt-2 font-royal-script text-base sm:text-xl"
-                    style={{ color: "var(--text-heading)" }}
-                  >
-                    {weddingData.gallery.heroLeft.caption}
-                  </figcaption>
-                </figure>
-
-                {/* Center Elevated Arch */}
-                <figure className="flex flex-col items-center -translate-y-2 sm:-translate-y-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openLightboxFor({
-                        src: weddingData.gallery.heroCenter.src,
-                        alt: weddingData.gallery.heroCenter.alt,
-                        caption: weddingData.gallery.heroCenter.caption,
-                      })
-                    }
-                    className="royal-photo-arch group block aspect-[3/4.35] w-full bg-[#FAF2E4] p-0 transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <RoyalImage
-                      src={weddingData.gallery.heroCenter.src}
-                      alt={weddingData.gallery.heroCenter.alt}
-                      loading="eager"
-                      className="group-hover:scale-[1.04]"
-                    />
-                  </button>
-                  <figcaption
-                    className="mt-2 font-royal-script text-lg sm:text-2xl"
-                    style={{ color: "var(--text-accent-rose)" }}
-                  >
-                    {weddingData.gallery.heroCenter.caption}
-                  </figcaption>
-                </figure>
-
-                {/* Right Arch */}
-                <figure className="flex flex-col items-center">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openLightboxFor({
-                        src: weddingData.gallery.heroRight.src,
-                        alt: weddingData.gallery.heroRight.alt,
-                        caption: weddingData.gallery.heroRight.caption,
-                      })
-                    }
-                    className="royal-photo-arch group block aspect-[3/4] w-full bg-[#FAF2E4] p-0 transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <RoyalImage
-                      src={weddingData.gallery.heroRight.src}
-                      alt={weddingData.gallery.heroRight.alt}
-                      loading="eager"
-                      className="group-hover:scale-[1.04]"
-                    />
-                  </button>
-                  <figcaption
-                    className="mt-2 font-royal-script text-base sm:text-xl"
-                    style={{ color: "var(--text-heading)" }}
-                  >
-                    {weddingData.gallery.heroRight.caption}
-                  </figcaption>
-                </figure>
-              </div>
+              {/* ONE Single Elegantly Framed Hero Photo */}
+              <figure className="mt-8 flex w-full max-w-[290px] flex-col items-center sm:max-w-[340px]">
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label={isMr ? mr.hero.photoCaption : weddingData.gallery.heroSingle.caption}
+                  className="royal-photo-arch group block aspect-[2/3] w-full bg-[#FAF2E4] p-0 shadow-[0_18px_42px_rgba(140,62,82,0.18)] transition-transform duration-300 hover:-translate-y-1"
+                >
+                  <RoyalImage
+                    src={weddingData.gallery.heroSingle.src}
+                    alt={weddingData.gallery.heroSingle.alt}
+                    loading="eager"
+                    className="group-hover:scale-[1.03]"
+                  />
+                </button>
+                <figcaption
+                  className="mt-3 font-royal-script text-2xl sm:text-3xl"
+                  style={{ color: "var(--text-accent-rose)" }}
+                >
+                  {isMr ? mr.hero.photoCaption : weddingData.gallery.heroSingle.caption}
+                </figcaption>
+              </figure>
 
               <p
-                className="font-royal-heading mt-7 max-w-lg text-lg italic leading-relaxed sm:text-xl"
+                className="font-royal-heading mt-6 max-w-lg text-lg italic leading-relaxed sm:text-xl"
                 style={{ color: "var(--text-muted)" }}
               >
-                {weddingData.couple.heroQuote}
+                {isMr ? mr.hero.quote : weddingData.couple.heroQuote}
               </p>
 
               {/* Bouncing Scroll Down Cue */}
@@ -343,7 +275,7 @@ export function App() {
                 className="mt-8 inline-flex flex-col items-center gap-1.5 font-cinzel text-[10px] font-semibold tracking-[0.26em] transition-opacity hover:opacity-80"
                 style={{ color: "var(--gold-ink)" }}
               >
-                <span>SCROLL DOWN</span>
+                <span>{isMr ? mr.hero.scrollDown : "SCROLL DOWN"}</span>
                 <span className="animate-scroll-bounce flex h-8 w-8 items-center justify-center rounded-full border border-[#DFBA6B]/80 bg-[#FFFDF7]/85">
                   <ChevronDown
                     className="h-4 w-4"
@@ -355,7 +287,7 @@ export function App() {
           </section>
 
           {/* ---------------- SECTION 2: Interactive Save The Date & Countdown ---------------- */}
-          <RoyalScratchCard onRevealBurst={handleRevealBurst} />
+          <RoyalScratchCard lang={lang} onRevealBurst={handleRevealBurst} />
 
           {/* ---------------- SECTION 3: Cordial Invitation ---------------- */}
           <section
@@ -372,21 +304,22 @@ export function App() {
               <div className="royal-ivory-card rounded-3xl px-6 py-11 text-center sm:px-11 sm:py-14">
                 <LotusCrest className="mx-auto h-11 w-16" />
 
-                {/* Traditional subtle invocation lines from their Marathi card */}
                 <div
                   className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 font-royal-body text-[11px] italic"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.families.invocationLines.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
+                  {(isMr ? mr.invitation.invocationLines : weddingData.families.invocationLines).map(
+                    (line) => (
+                      <span key={line}>{line}</span>
+                    )
+                  )}
                 </div>
 
                 <p
                   className="mt-4 font-cinzel text-[11px] font-semibold tracking-[0.26em]"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.event.eyebrow}
+                  {isMr ? mr.invitation.eyebrow : weddingData.event.eyebrow}
                 </p>
 
                 <DiamondDivider className="mx-auto my-3.5 h-5 w-48" />
@@ -395,21 +328,21 @@ export function App() {
                   className="font-royal-heading text-4xl font-semibold sm:text-5xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.families.invitationTitle}
+                  {isMr ? mr.invitation.title : weddingData.families.invitationTitle}
                 </h2>
 
                 <p
                   className="mx-auto mt-5 max-w-lg font-royal-body text-[15px] leading-[1.85]"
                   style={{ color: "var(--text-body)" }}
                 >
-                  {weddingData.families.invitationBody}
+                  {isMr ? mr.invitation.body : weddingData.families.invitationBody}
                 </p>
 
                 <p
                   className="mx-auto mt-3 max-w-md font-royal-heading text-lg italic"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {weddingData.families.invitationNote}
+                  {isMr ? mr.invitation.note : weddingData.families.invitationNote}
                 </p>
 
                 {/* Hairline Groom ♥ Bride Pairing Box */}
@@ -419,23 +352,19 @@ export function App() {
                       className="font-cinzel text-[10px] font-semibold tracking-[0.22em]"
                       style={{ color: "var(--gold-ink)" }}
                     >
-                      {weddingData.families.groomSide.label}
+                      {isMr ? mr.invitation.groomRole : weddingData.families.groomSide.label}
                     </p>
                     <p
                       className="font-royal-heading mt-1 text-2xl font-semibold"
                       style={{ color: "var(--text-accent-rose)" }}
                     >
-                      {weddingData.couple.groomFullName}
+                      {isMr ? mr.hero.groomFullName : weddingData.couple.groomFullName}
                     </p>
                   </div>
 
                   <motion.div
                     animate={{ scale: [1, 1.14, 1] }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 2.4,
-                      ease: "easeInOut",
-                    }}
+                    transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }}
                     className="mx-auto flex h-9 w-9 items-center justify-center rounded-full border border-[#DFBA6B]/60 bg-[#FAF2E4]"
                   >
                     <Heart
@@ -452,13 +381,13 @@ export function App() {
                       className="font-cinzel text-[10px] font-semibold tracking-[0.22em]"
                       style={{ color: "var(--gold-ink)" }}
                     >
-                      {weddingData.families.brideSide.label}
+                      {isMr ? mr.invitation.brideRole : weddingData.families.brideSide.label}
                     </p>
                     <p
                       className="font-royal-heading mt-1 text-2xl font-semibold"
                       style={{ color: "var(--text-accent-rose)" }}
                     >
-                      {weddingData.couple.brideFullName}
+                      {isMr ? mr.hero.brideFullName : weddingData.couple.brideFullName}
                     </p>
                   </div>
                 </div>
@@ -469,17 +398,20 @@ export function App() {
                     className="font-royal-heading text-2xl font-semibold"
                     style={{ color: "var(--text-body)" }}
                   >
-                    {weddingData.event.displayDate}
+                    {isMr ? mr.scratch.dateText : weddingData.event.displayDate}
                   </p>
                   <p
                     className="font-cinzel text-xs font-semibold tracking-[0.18em]"
                     style={{ color: "var(--gold-ink)" }}
                   >
-                    {weddingData.event.auspiciousTimeLabel}:{" "}
-                    {weddingData.event.displayTime}
+                    {isMr
+                      ? `${mr.invitation.muhuratLabel}: ${mr.scratch.timeText}`
+                      : `${weddingData.event.auspiciousTimeLabel}: ${weddingData.event.displayTime}`}
                   </p>
                   <p className="text-xs italic" style={{ color: "var(--text-muted)" }}>
-                    {weddingData.event.traditionalCalendarDate}
+                    {isMr
+                      ? mr.scratch.traditionalDate
+                      : weddingData.event.traditionalCalendarDate}
                   </p>
                 </div>
 
@@ -487,7 +419,7 @@ export function App() {
                   className="mt-5 font-royal-body text-xs italic"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {weddingData.families.giftNote}
+                  {isMr ? mr.invitation.giftNote : weddingData.families.giftNote}
                 </p>
 
                 <div
@@ -502,13 +434,17 @@ export function App() {
                   className="font-cinzel text-[11px] font-semibold tracking-[0.18em]"
                   style={{ color: "var(--text-heading)" }}
                 >
-                  With Warm Regards, {weddingData.families.hostFamilyName}
+                  {isMr
+                    ? mr.invitation.warmRegards
+                    : `With Warm Regards, ${weddingData.families.hostFamilyName}`}
                 </p>
                 <p
                   className="mt-1 font-royal-body text-xs"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  Inviter: {weddingData.families.inviter.name}
+                  {isMr
+                    ? mr.invitation.inviterLabel
+                    : `Inviter: ${weddingData.families.inviter.name}`}
                 </p>
               </div>
             </motion.div>
@@ -531,13 +467,13 @@ export function App() {
                   className="font-cinzel text-[11px] font-semibold tracking-[0.26em]"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.families.blessingsEyebrow}
+                  {isMr ? mr.families.eyebrow : weddingData.families.blessingsEyebrow}
                 </p>
                 <h2
                   className="font-royal-heading mt-2 text-3xl font-semibold sm:text-5xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.families.blessingsHeading}
+                  {isMr ? mr.families.heading : weddingData.families.blessingsHeading}
                 </h2>
                 <DiamondDivider className="mx-auto my-4 h-5 w-48" />
               </motion.div>
@@ -545,16 +481,32 @@ export function App() {
               <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {[
                   {
-                    side: weddingData.families.groomSide,
-                    name: weddingData.couple.groomFullName,
+                    familyLabel: isMr
+                      ? mr.families.groomFamilyLabel
+                      : weddingData.families.groomSide.familyLabel.toUpperCase(),
+                    name: isMr ? mr.hero.groomFullName : weddingData.couple.groomFullName,
+                    lineage: isMr
+                      ? mr.families.groomLineage
+                      : weddingData.families.groomSide.lineage,
+                    residence: isMr
+                      ? mr.families.groomResidence
+                      : weddingData.families.groomSide.residence,
                   },
                   {
-                    side: weddingData.families.brideSide,
-                    name: weddingData.couple.brideFullName,
+                    familyLabel: isMr
+                      ? mr.families.brideFamilyLabel
+                      : weddingData.families.brideSide.familyLabel.toUpperCase(),
+                    name: isMr ? mr.hero.brideFullName : weddingData.couple.brideFullName,
+                    lineage: isMr
+                      ? mr.families.brideLineage
+                      : weddingData.families.brideSide.lineage,
+                    residence: isMr
+                      ? mr.families.brideResidence
+                      : weddingData.families.brideSide.residence,
                   },
                 ].map((item, idx) => (
                   <motion.div
-                    key={item.side.label}
+                    key={item.familyLabel}
                     initial={{ opacity: 0, y: 22 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: "some" }}
@@ -565,7 +517,7 @@ export function App() {
                       className="font-cinzel text-[10px] font-semibold tracking-[0.24em]"
                       style={{ color: "var(--gold-ink)" }}
                     >
-                      {item.side.familyLabel.toUpperCase()}
+                      {item.familyLabel}
                     </p>
                     <h3
                       className="font-royal-heading mt-2 text-3xl font-semibold"
@@ -584,7 +536,7 @@ export function App() {
                       className="font-royal-body text-sm leading-relaxed"
                       style={{ color: "var(--text-body)" }}
                     >
-                      {item.side.lineage}
+                      {item.lineage}
                     </p>
                     <span
                       className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#DFBA6B]/55 bg-[#FFFDF7] px-3.5 py-1.5 font-royal-body text-xs"
@@ -594,13 +546,13 @@ export function App() {
                         className="h-3.5 w-3.5 shrink-0"
                         style={{ color: "var(--gold-deep)" }}
                       />
-                      <span>{item.side.residence}</span>
+                      <span>{item.residence}</span>
                     </span>
                   </motion.div>
                 ))}
               </div>
 
-              {/* Clean Expandable Family Directory (Extended Family, Welcome Committee, Coordinators) */}
+              {/* Clean Expandable Family Directory */}
               <div className="mt-7 text-center">
                 <button
                   type="button"
@@ -612,8 +564,12 @@ export function App() {
                   <Users className="h-3.5 w-3.5" />
                   <span>
                     {showFamilyDirectory
-                      ? "Hide Extended Family & Hosts"
-                      : "View Extended Family & Hosts"}
+                      ? isMr
+                        ? mr.families.hideDirectory
+                        : "Hide Extended Family & Hosts"
+                      : isMr
+                        ? mr.families.showDirectory
+                        : "View Extended Family & Hosts"}
                   </span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform ${
@@ -638,13 +594,16 @@ export function App() {
                               className="font-cinzel text-[11px] font-semibold tracking-[0.22em] uppercase"
                               style={{ color: "var(--gold-ink)" }}
                             >
-                              With Best Compliments From
+                              {isMr ? mr.families.extendedHeading : "With Best Compliments From"}
                             </h4>
                             <ul
                               className="mt-3 space-y-1.5 font-royal-body text-xs leading-relaxed sm:text-[13px]"
                               style={{ color: "var(--text-body)" }}
                             >
-                              {weddingData.families.extendedFamily.map((m) => (
+                              {(isMr
+                                ? mr.families.extendedFamily
+                                : weddingData.families.extendedFamily
+                              ).map((m) => (
                                 <li key={m}>{m}</li>
                               ))}
                             </ul>
@@ -652,7 +611,9 @@ export function App() {
                               className="mt-3 font-royal-body text-xs italic"
                               style={{ color: "var(--text-muted)" }}
                             >
-                              {weddingData.families.familyChildren}
+                              {isMr
+                                ? mr.families.familyChildren
+                                : weddingData.families.familyChildren}
                             </p>
                           </div>
 
@@ -662,13 +623,16 @@ export function App() {
                                 className="font-cinzel text-[11px] font-semibold tracking-[0.22em] uppercase"
                                 style={{ color: "var(--gold-ink)" }}
                               >
-                                Welcome Committee
+                                {isMr ? mr.families.committeeHeading : "Welcome Committee"}
                               </h4>
                               <ul
                                 className="mt-2.5 space-y-1 font-royal-body text-xs sm:text-[13px]"
                                 style={{ color: "var(--text-body)" }}
                               >
-                                {weddingData.welcomeCommittee.map((m) => (
+                                {(isMr
+                                  ? mr.families.welcomeCommittee
+                                  : weddingData.welcomeCommittee
+                                ).map((m) => (
                                   <li key={m}>{m}</li>
                                 ))}
                               </ul>
@@ -679,13 +643,16 @@ export function App() {
                                 className="font-cinzel text-[11px] font-semibold tracking-[0.22em] uppercase"
                                 style={{ color: "var(--gold-ink)" }}
                               >
-                                Event Coordinators
+                                {isMr ? mr.families.coordinatorsHeading : "Event Coordinators"}
                               </h4>
                               <p
                                 className="mt-2 font-royal-body text-xs leading-relaxed sm:text-[13px]"
                                 style={{ color: "var(--text-body)" }}
                               >
-                                {weddingData.eventCoordinators.join(" · ")}
+                                {(isMr
+                                  ? mr.families.eventCoordinators
+                                  : weddingData.eventCoordinators
+                                ).join(" · ")}
                               </p>
                             </div>
                           </div>
@@ -698,10 +665,7 @@ export function App() {
             </div>
           </section>
 
-          {/* ---------------- SECTION 5: Our Story (Scroll-Drawn Vertical Timeline) ---------------- */}
-          <RoyalStoryTimeline onOpenLightbox={openLightboxFor} />
-
-          {/* ---------------- SECTION 6: Wedding Details (When & Where + Map) ---------------- */}
+          {/* ---------------- SECTION 5: Wedding Details (When & Where + Map) ---------------- */}
           <section
             id="venue"
             className="relative scroll-mt-16 px-4 py-16 sm:px-6 sm:py-24"
@@ -718,77 +682,71 @@ export function App() {
                   className="font-cinzel text-[11px] font-semibold tracking-[0.26em]"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.venue.eyebrow}
+                  {isMr ? mr.venue.eyebrow : weddingData.venue.eyebrow}
                 </p>
                 <h2
                   className="font-royal-heading mt-2 text-4xl font-semibold sm:text-5xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.venue.heading}
+                  {isMr ? mr.venue.heading : weddingData.venue.heading}
                 </h2>
                 <DiamondDivider className="mx-auto my-4 h-5 w-48" />
                 <p
                   className="font-royal-heading text-lg italic"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {weddingData.venue.subtext}
+                  {isMr ? mr.venue.subtext : weddingData.venue.subtext}
                 </p>
               </motion.div>
 
-              {/* Side-by-Side Wedding Date & Auspicious Time Cards */}
               <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="royal-ivory-card flex flex-col items-center rounded-2xl px-6 py-7 text-center">
-                  <Calendar
-                    className="h-6 w-6"
-                    style={{ color: "var(--gold-deep)" }}
-                  />
+                  <Calendar className="h-6 w-6" style={{ color: "var(--gold-deep)" }} />
                   <p
                     className="mt-2.5 font-cinzel text-[10px] font-semibold tracking-[0.24em]"
                     style={{ color: "var(--gold-ink)" }}
                   >
-                    WEDDING DATE
+                    {isMr ? mr.venue.dateTitle : "WEDDING DATE"}
                   </p>
                   <p
                     className="font-royal-heading mt-1.5 text-2xl font-semibold"
                     style={{ color: "var(--text-accent-rose)" }}
                   >
-                    {weddingData.event.displayDate}
+                    {isMr ? mr.scratch.dateText : weddingData.event.displayDate}
                   </p>
                   <p
                     className="mt-1 font-royal-body text-xs italic"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {weddingData.event.traditionalCalendarDate}
+                    {isMr
+                      ? mr.scratch.traditionalDate
+                      : weddingData.event.traditionalCalendarDate}
                   </p>
                 </div>
 
                 <div className="royal-ivory-card flex flex-col items-center rounded-2xl px-6 py-7 text-center">
-                  <Clock
-                    className="h-6 w-6"
-                    style={{ color: "var(--gold-deep)" }}
-                  />
+                  <Clock className="h-6 w-6" style={{ color: "var(--gold-deep)" }} />
                   <p
                     className="mt-2.5 font-cinzel text-[10px] font-semibold tracking-[0.24em]"
                     style={{ color: "var(--gold-ink)" }}
                   >
-                    AUSPICIOUS TIME
+                    {isMr ? mr.venue.timeTitle : "AUSPICIOUS TIME"}
                   </p>
                   <p
                     className="font-royal-heading mt-1.5 text-3xl font-semibold"
                     style={{ color: "var(--text-accent-rose)" }}
                   >
-                    {weddingData.event.displayTime}
+                    {isMr ? mr.scratch.timeText : weddingData.event.displayTime}
                   </p>
                   <p
                     className="mt-1 font-royal-body text-xs italic"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    Please join us with your blessings
+                    {isMr ? mr.venue.timeNote : "Please join us with your blessings"}
                   </p>
                 </div>
               </div>
 
-              {/* Dynamic Sub-Events Cards (Haldi & Devkarya, Wedding Ceremony) */}
               {enabledSubEvents.length > 1 && (
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {enabledSubEvents.map((ev) => (
@@ -827,21 +785,18 @@ export function App() {
                 transition={{ duration: 0.7 }}
                 className="royal-ivory-card mt-5 rounded-3xl p-6 text-center sm:p-9"
               >
-                <MapPin
-                  className="mx-auto h-7 w-7"
-                  style={{ color: "var(--gold-deep)" }}
-                />
+                <MapPin className="mx-auto h-7 w-7" style={{ color: "var(--gold-deep)" }} />
                 <p
                   className="mt-2 font-cinzel text-[10px] font-semibold tracking-[0.24em]"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  WEDDING VENUE
+                  {isMr ? mr.venue.venueTitle : "WEDDING VENUE"}
                 </p>
                 <h3
                   className="font-royal-heading mt-1.5 text-3xl font-semibold sm:text-4xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.venue.name}
+                  {isMr ? mr.venue.venueName : weddingData.venue.name}
                 </h3>
                 <p
                   className="mx-auto mt-2 max-w-md font-royal-body text-sm leading-relaxed"
@@ -868,7 +823,7 @@ export function App() {
                     className="royal-cta-btn inline-flex items-center gap-2 px-7 py-3 text-xs"
                   >
                     <Navigation className="h-4 w-4" />
-                    <span>GET DIRECTIONS</span>
+                    <span>{isMr ? mr.venue.getDirections : "GET DIRECTIONS"}</span>
                   </a>
                   <a
                     href={weddingData.venue.googleMapsUrl}
@@ -877,7 +832,7 @@ export function App() {
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#DFBA6B]/80 bg-[#FFFDF7]/90 px-5 py-2.5 font-cinzel text-[11px] font-semibold tracking-[0.14em] uppercase transition-all hover:-translate-y-0.5 hover:bg-[#FAF2E4]"
                     style={{ color: "var(--text-heading)" }}
                   >
-                    <span>Open in Maps</span>
+                    <span>{isMr ? mr.venue.openInMaps : "Open in Maps"}</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
@@ -885,7 +840,7 @@ export function App() {
             </div>
           </section>
 
-          {/* ---------------- SECTION 7: Closing Polaroids, Gratitude & Footer ---------------- */}
+          {/* ---------------- SECTION 6: Love & Gratitude Footer (NO Polaroids) ---------------- */}
           <footer
             id="gratitude"
             className="relative scroll-mt-16 overflow-hidden px-4 pb-[max(3.5rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pt-24"
@@ -895,65 +850,6 @@ export function App() {
             </div>
 
             <div className="relative z-10 mx-auto max-w-2xl text-center">
-              {/* Two Subtly Tilted Polaroid Frames (straighten on hover) */}
-              <div className="mb-14 flex flex-wrap items-center justify-center gap-6 sm:gap-9">
-                <button
-                  type="button"
-                  onClick={() =>
-                    openLightboxFor({
-                      src: weddingData.gallery.footerPolaroidLeft.src,
-                      alt: weddingData.gallery.footerPolaroidLeft.alt,
-                      caption: weddingData.gallery.footerPolaroidLeft.caption,
-                      grayscale: weddingData.gallery.footerPolaroidLeft.grayscale,
-                    })
-                  }
-                  className="group w-48 -rotate-3 rounded-md border border-[#DFBA6B]/60 bg-[#FFFDF7] p-2.5 pb-6 shadow-[0_14px_30px_rgba(120,48,36,0.16)] transition-transform duration-300 hover:rotate-0 sm:w-56"
-                >
-                  <div className="aspect-[3/4] w-full overflow-hidden rounded-sm">
-                    <RoyalImage
-                      src={weddingData.gallery.footerPolaroidLeft.src}
-                      alt={weddingData.gallery.footerPolaroidLeft.alt}
-                      grayscale={weddingData.gallery.footerPolaroidLeft.grayscale}
-                      className="group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <p
-                    className="mt-2.5 font-royal-script text-xl"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {weddingData.gallery.footerPolaroidLeft.caption}
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    openLightboxFor({
-                      src: weddingData.gallery.footerPolaroidRight.src,
-                      alt: weddingData.gallery.footerPolaroidRight.alt,
-                      caption: weddingData.gallery.footerPolaroidRight.caption,
-                      grayscale: weddingData.gallery.footerPolaroidRight.grayscale,
-                    })
-                  }
-                  className="group w-48 rotate-3 rounded-md border border-[#DFBA6B]/60 bg-[#FFFDF7] p-2.5 pb-6 shadow-[0_14px_30px_rgba(120,48,36,0.16)] transition-transform duration-300 hover:rotate-0 sm:w-56"
-                >
-                  <div className="aspect-[3/4] w-full overflow-hidden rounded-sm">
-                    <RoyalImage
-                      src={weddingData.gallery.footerPolaroidRight.src}
-                      alt={weddingData.gallery.footerPolaroidRight.alt}
-                      grayscale={weddingData.gallery.footerPolaroidRight.grayscale}
-                      className="group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <p
-                    className="mt-2.5 font-royal-script text-xl"
-                    style={{ color: "var(--text-accent-rose)" }}
-                  >
-                    {weddingData.gallery.footerPolaroidRight.caption}
-                  </p>
-                </button>
-              </div>
-
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -966,7 +862,7 @@ export function App() {
                   className="mt-3 font-royal-script text-5xl sm:text-6xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.footer.heading}
+                  {isMr ? mr.footer.heading : weddingData.footer.heading}
                 </h2>
 
                 <DiamondDivider className="mx-auto my-4 h-5 w-48" />
@@ -975,30 +871,37 @@ export function App() {
                   className="font-royal-heading mx-auto max-w-lg text-lg italic leading-relaxed sm:text-xl"
                   style={{ color: "var(--text-body)" }}
                 >
-                  {weddingData.footer.blessingQuote}
+                  {isMr ? mr.footer.blessingQuote : weddingData.footer.blessingQuote}
                 </p>
 
                 <p
                   className="mt-7 font-royal-heading text-3xl font-semibold sm:text-4xl"
                   style={{ color: "var(--text-accent-rose)" }}
                 >
-                  {weddingData.couple.groomFirstName}{" "}
-                  <Heart
-                    className="mx-1 inline h-5 w-5 align-middle"
-                    style={{
-                      color: "var(--text-accent-rose)",
-                      fill: "var(--text-accent-rose)",
-                    }}
-                  />{" "}
-                  {weddingData.couple.brideFirstName}
+                  {isMr ? (
+                    mr.footer.coupleLine
+                  ) : (
+                    <>
+                      {weddingData.couple.groomFirstName}{" "}
+                      <Heart
+                        className="mx-1 inline h-5 w-5 align-middle"
+                        style={{
+                          color: "var(--text-accent-rose)",
+                          fill: "var(--text-accent-rose)",
+                        }}
+                      />{" "}
+                      {weddingData.couple.brideFirstName}
+                    </>
+                  )}
                 </p>
 
                 <p
                   className="mt-2 font-cinzel text-[11px] font-semibold tracking-[0.2em] uppercase sm:text-xs"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.event.displayDate} •{" "}
-                  {weddingData.event.displayTime}
+                  {isMr
+                    ? mr.footer.dateLine
+                    : `${weddingData.event.displayDate} • ${weddingData.event.displayTime}`}
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -1010,7 +913,7 @@ export function App() {
                       className="royal-cta-btn inline-flex items-center gap-2 px-6 py-2.5 text-xs"
                     >
                       <MessageCircle className="h-4 w-4" />
-                      <span>RSVP ON WHATSAPP</span>
+                      <span>{isMr ? mr.footer.rsvpButton : "RSVP ON WHATSAPP"}</span>
                     </a>
                   )}
 
@@ -1021,7 +924,9 @@ export function App() {
                     style={{ color: "var(--text-heading)" }}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{weddingData.footer.replayButtonLabel}</span>
+                    <span>
+                      {isMr ? mr.footer.replayButton : weddingData.footer.replayButtonLabel}
+                    </span>
                   </button>
                 </div>
 
@@ -1037,28 +942,32 @@ export function App() {
                   className="font-cinzel text-[10px] font-semibold tracking-[0.22em] sm:text-[11px]"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {weddingData.footer.footerCreditLine}
+                  {isMr ? mr.footer.creditLine : weddingData.footer.footerCreditLine}
                 </p>
 
-                {weddingData.footer.designerCredit && (
-                  <p
-                    className="mt-2 font-royal-ui text-[11px] opacity-75"
+                <div className="mt-4 flex justify-center">
+                  <a
+                    href="https://www.instagram.com/pushkaraj_umbare/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-royal-ui text-[10px] font-normal tracking-[0.04em] opacity-55 transition-opacity hover:opacity-85"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {weddingData.footer.designerCredit}
-                  </p>
-                )}
+                    <Instagram className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>@pushakaj umbare</span>
+                  </a>
+                </div>
               </motion.div>
             </div>
           </footer>
         </main>
 
-        {/* Unified High-Contrast Lightbox Modal */}
+        {/* Single-Photo Lightbox Zoom Modal (no prev/next arrows since only 1 photo exists) */}
         <RoyalLightbox
-          photos={lightboxPhotos}
-          index={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-          onChangeIndex={(next) => setLightboxIndex(next)}
+          photos={singleHeroPhoto}
+          index={lightboxOpen ? 0 : null}
+          onClose={() => setLightboxOpen(false)}
+          onChangeIndex={() => {}}
         />
       </div>
     </MotionConfig>

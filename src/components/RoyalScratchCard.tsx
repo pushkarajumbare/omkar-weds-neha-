@@ -6,6 +6,7 @@ import { downloadWeddingIcs, getGoogleCalendarUrl } from "../lib/calendar";
 import { DiamondDivider } from "./RoyalSvgMotifs";
 
 interface RoyalScratchCardProps {
+  lang: "en" | "mr";
   onRevealBurst: () => void;
 }
 
@@ -32,7 +33,15 @@ function getCountdown(): CountdownParts {
   };
 }
 
-export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
+function toMrDigits(numStr: string): string {
+  const map = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
+  return numStr.replace(/\d/g, (d) => map[Number(d)]);
+}
+
+export function RoyalScratchCard({ lang, onRevealBurst }: RoyalScratchCardProps) {
+  const isMr = lang === "mr";
+  const mr = weddingData.mr.scratch;
+
   const [revealed, setRevealed] = useState(!weddingData.theme.enableScratchReveal);
   const [percent, setPercent] = useState(0);
   const [countdown, setCountdown] = useState<CountdownParts>(() => getCountdown());
@@ -62,7 +71,6 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
 
     ctx.scale(dpr, dpr);
 
-    // Rich champagne-gold satin foil
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, "#F3D999");
     grad.addColorStop(0.35, "#D9B05B");
@@ -71,7 +79,6 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle sheen highlight
     const sheen = ctx.createLinearGradient(0, h, w, 0);
     sheen.addColorStop(0, "rgba(255,255,255,0)");
     sheen.addColorStop(0.5, "rgba(255,250,235,0.42)");
@@ -79,22 +86,24 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, w, h);
 
-    // Delicate dashed inner border
     ctx.strokeStyle = "rgba(255, 250, 232, 0.78)";
     ctx.lineWidth = 1.4;
     ctx.setLineDash([5, 5]);
     ctx.strokeRect(14, 14, w - 28, h - 28);
     ctx.setLineDash([]);
 
-    // Foil prompt text
     ctx.fillStyle = "#5B3816";
     ctx.textAlign = "center";
-    ctx.font = '600 24px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText("Scratch Here To Reveal", w / 2, h / 2 - 8);
-    ctx.font = '500 11px "Cinzel", Georgia, serif';
+    ctx.font = isMr
+      ? '600 21px "Tiro Devanagari Marathi", "Noto Serif Devanagari", Georgia, serif'
+      : '600 24px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText(isMr ? mr.foilLine1 : "Scratch Here To Reveal", w / 2, h / 2 - 8);
+    ctx.font = isMr
+      ? '500 12px "Noto Sans Devanagari", system-ui, sans-serif'
+      : '500 11px "Cinzel", Georgia, serif';
     ctx.fillStyle = "#6B451B";
-    ctx.fillText("OUR WEDDING DATE", w / 2, h / 2 + 18);
-  }, [revealed]);
+    ctx.fillText(isMr ? mr.foilLine2 : "OUR WEDDING DATE", w / 2, h / 2 + 18);
+  }, [isMr, mr.foilLine1, mr.foilLine2, revealed]);
 
   useEffect(() => {
     paintFoil();
@@ -150,11 +159,16 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
     window.setTimeout(() => setCalSaved(false), 2600);
   };
 
+  const fmtVal = (n: number) => {
+    const s = String(n).padStart(2, "0");
+    return isMr ? toMrDigits(s) : s;
+  };
+
   const units = [
-    { label: "DAYS", value: String(countdown.days).padStart(2, "0") },
-    { label: "HOURS", value: String(countdown.hours).padStart(2, "0") },
-    { label: "MINUTES", value: String(countdown.minutes).padStart(2, "0") },
-    { label: "SECONDS", value: String(countdown.seconds).padStart(2, "0") },
+    { label: isMr ? mr.units.days : "DAYS", value: fmtVal(countdown.days) },
+    { label: isMr ? mr.units.hours : "HOURS", value: fmtVal(countdown.hours) },
+    { label: isMr ? mr.units.minutes : "MINUTES", value: fmtVal(countdown.minutes) },
+    { label: isMr ? mr.units.seconds : "SECONDS", value: fmtVal(countdown.seconds) },
   ];
 
   return (
@@ -173,13 +187,13 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
           className="font-cinzel text-[11px] font-semibold tracking-[0.26em]"
           style={{ color: "var(--gold-ink)" }}
         >
-          INTERACTIVE SAVE THE DATE
+          {isMr ? mr.eyebrow : "INTERACTIVE SAVE THE DATE"}
         </p>
         <h2
           className="font-cinzel mt-2 text-2xl font-semibold tracking-[0.08em] sm:text-4xl"
           style={{ color: "var(--text-accent-rose)" }}
         >
-          A SPECIAL DATE AWAITS YOU
+          {isMr ? mr.heading : "A SPECIAL DATE AWAITS YOU"}
         </h2>
         <DiamondDivider className="mx-auto my-4 h-5 w-48" />
         <p
@@ -187,34 +201,41 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
           style={{ color: "var(--text-muted)" }}
         >
           {revealed
-            ? "Kindly save this auspicious day to celebrate with us."
-            : "Something beautiful is waiting to be revealed..."}
+            ? isMr
+              ? mr.subtextRevealed
+              : "Kindly save this auspicious day to celebrate with us."
+            : isMr
+              ? mr.subtextUnrevealed
+              : "Something beautiful is waiting to be revealed..."}
         </p>
 
         {/* Scratch-to-Reveal Card */}
         <div className="royal-ivory-card mx-auto mt-8 max-w-lg rounded-3xl p-3 sm:p-4">
           <div className="relative min-h-[250px] overflow-hidden rounded-2xl bg-[#FFFDF7] px-5 py-9 sm:min-h-[270px] sm:px-8 sm:py-11">
-            {/* Revealed Content */}
             <div className="flex h-full flex-col items-center justify-center text-center">
               <p
                 className="font-cinzel text-[10px] font-semibold tracking-[0.26em] sm:text-[11px]"
                 style={{ color: "var(--gold-ink)" }}
               >
-                WE ARE GETTING MARRIED!
+                {isMr ? mr.marriedBadge : "WE ARE GETTING MARRIED!"}
               </p>
 
               <p className="mt-3 font-cinzel text-2xl font-semibold tracking-wide sm:text-3xl">
                 <span style={{ color: "var(--text-accent-rose)" }}>
-                  {weddingData.couple.groomFirstName.toUpperCase()}
+                  {isMr
+                    ? weddingData.mr.welcome.groomFirstName
+                    : weddingData.couple.groomFirstName.toUpperCase()}
                 </span>{" "}
                 <span
                   className="font-royal-script text-3xl font-normal lowercase sm:text-4xl"
                   style={{ color: "var(--gold-deep)" }}
                 >
-                  {weddingData.couple.connectorWord}
+                  {isMr ? "आणि" : weddingData.couple.connectorWord}
                 </span>{" "}
                 <span style={{ color: "var(--text-accent-rose)" }}>
-                  {weddingData.couple.brideFirstName.toUpperCase()}
+                  {isMr
+                    ? weddingData.mr.welcome.brideFirstName
+                    : weddingData.couple.brideFirstName.toUpperCase()}
                 </span>
               </p>
 
@@ -230,23 +251,22 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
                 className="font-royal-heading text-2xl font-semibold sm:text-3xl"
                 style={{ color: "var(--text-body)" }}
               >
-                {weddingData.event.displayDate}
+                {isMr ? mr.dateText : weddingData.event.displayDate}
               </p>
               <p
                 className="mt-1 font-cinzel text-xs font-semibold tracking-[0.2em]"
                 style={{ color: "var(--gold-ink)" }}
               >
-                {weddingData.event.displayTime}
+                {isMr ? mr.timeText : weddingData.event.displayTime}
               </p>
               <p
                 className="mt-2 font-royal-body text-xs italic"
                 style={{ color: "var(--text-muted)" }}
               >
-                {weddingData.event.traditionalCalendarDate}
+                {isMr ? mr.traditionalDate : weddingData.event.traditionalCalendarDate}
               </p>
             </div>
 
-            {/* Golden Scratch Foil Canvas */}
             {!revealed && (
               <canvas
                 ref={canvasRef}
@@ -266,7 +286,7 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
                 onPointerCancel={() => {
                   scratchingRef.current = false;
                 }}
-                aria-label="Scratch to reveal our wedding date"
+                aria-label={isMr ? mr.foilLine1 : "Scratch to reveal our wedding date"}
               />
             )}
           </div>
@@ -290,7 +310,7 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
                 style={{ color: "var(--text-accent-rose)" }}
               >
                 <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--gold-deep)" }} />
-                <span>Tap to reveal</span>
+                <span>{isMr ? mr.revealButton : "Tap to reveal"}</span>
               </button>
             </div>
           )}
@@ -304,7 +324,15 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
             className="royal-cta-btn inline-flex items-center gap-2 px-6 py-2.5 text-xs"
           >
             <CalendarPlus className="h-4 w-4" />
-            <span>{calSaved ? "INVITE SAVED (.ICS)" : "ADD TO CALENDAR"}</span>
+            <span>
+              {calSaved
+                ? isMr
+                  ? mr.calendarSaved
+                  : "INVITE SAVED (.ICS)"
+                : isMr
+                  ? mr.addToCalendar
+                  : "ADD TO CALENDAR"}
+            </span>
           </button>
 
           <a
@@ -314,7 +342,7 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
             className="inline-flex items-center gap-1.5 rounded-full border border-[#DFBA6B]/80 bg-[#FFFDF7]/90 px-5 py-2.5 font-cinzel text-[11px] font-semibold tracking-[0.14em] uppercase transition-all hover:-translate-y-0.5 hover:bg-[#FAF2E4]"
             style={{ color: "var(--text-heading)" }}
           >
-            <span>Google Calendar</span>
+            <span>{isMr ? mr.googleCalendar : "Google Calendar"}</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -326,7 +354,7 @@ export function RoyalScratchCard({ onRevealBurst }: RoyalScratchCardProps) {
               className="font-royal-script text-3xl sm:text-4xl"
               style={{ color: "var(--text-accent-rose)" }}
             >
-              Celebrating Together!
+              {isMr ? mr.countdownDone : "Celebrating Together!"}
             </p>
           ) : (
             <div

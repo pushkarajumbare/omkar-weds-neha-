@@ -1,9 +1,14 @@
 /**
  * Centralized Wedding Data Configuration — Omkar Weds Neha
- * Single source of truth for all names, dates, venues, photos, music & settings.
+ * Single source of truth for English & Marathi content, dates, venue, hero photo, and audio.
  *
- * Verified directly against the uploaded Marathi printed wedding invitation card:
+ * Verified directly against the printed Marathi wedding invitation card:
  *   WhatsApp Image 2026-12-20 at 07.28.19.jpeg
+ *
+ * Scoped Spelling Rules:
+ *  - Omkar's English surname ONLY: "Ghugre"
+ *  - All other family members' surname stays: "Ghugare"
+ *  - Inviter (निमंत्रक): "Chandrashekhar Shivraj Ghugare" / "चंद्रशेखर शिवराज घुगरे"
  */
 
 export const weddingData = {
@@ -11,17 +16,17 @@ export const weddingData = {
     activePalette: "pushkar-lotus-blush",
     showPaletteSwitcher: true,
     availablePalettes: [
-      { key: "jaipur-rose-coral", label: "Jaipur Rose", swatch: "#D15366" },
-      { key: "udaipur-marigold", label: "Udaipur Marigold", swatch: "#E08728" },
-      { key: "pushkar-lotus-blush", label: "Pushkar Blush", swatch: "#DF93A4" },
-      { key: "jodhpur-sage-palace", label: "Jodhpur Sage", swatch: "#4D887A" }
+      { key: "jaipur-rose-coral", label: "Jaipur Rose", labelMr: "जयपूर रोझ", swatch: "#D15366" },
+      { key: "udaipur-marigold", label: "Udaipur Marigold", labelMr: "उदयपूर झेंडू", swatch: "#E08728" },
+      { key: "pushkar-lotus-blush", label: "Pushkar Blush", labelMr: "पुष्कर ब्लश", swatch: "#DF93A4" },
+      { key: "jodhpur-sage-palace", label: "Jodhpur Sage", labelMr: "जोधपूर सेज", swatch: "#4D887A" }
     ],
     enablePetals: true,
     enableButterflies: true,
     enableGoldSparkles: true,
     enableScratchReveal: true,
     enableAmbientMusic: true,
-    petalDensity: "medium"
+    petalDensity: "low"
   },
 
   event: {
@@ -34,13 +39,13 @@ export const weddingData = {
     traditionalCalendarDate: "Pausha Krishna 11, Shaka 1948",
     calendarTitle: "Omkar Weds Neha — Wedding Ceremony",
     calendarDescription:
-      "With the blessings of our elders, the Ghugare and Pokharkar families cordially invite you to celebrate the wedding ceremony of Omkar Ghugare and Neha Pokharkar on Tuesday, 2 February 2027, at 12:11 PM at Gajraj Palace Mangal Karyalay, Latur, Maharashtra."
+      "With the blessings of our elders, the Ghugare and Pokharkar families cordially invite you to celebrate the wedding ceremony of Omkar Ghugre and Neha Pokharkar on Tuesday, 2 February 2027, at 12:11 PM at Gajraj Palace Mangal Karyalay, Latur, Maharashtra."
   },
 
   couple: {
     groomPrefix: "Chi.",
     groomFirstName: "Omkar",
-    groomFullName: "Omkar Ghugare",
+    groomFullName: "Omkar Ghugre",
 
     bridePrefix: "Chi. Sau. Ka.",
     brideFirstName: "Neha",
@@ -77,7 +82,7 @@ export const weddingData = {
     blessingsHeading: "With Blessings From Both Families",
 
     inviter: {
-      name: "Shri Limbaraj Irappa Ghugare",
+      name: "Chandrashekhar Shivraj Ghugare",
       family: "The Ghugare Family"
     },
 
@@ -141,67 +146,13 @@ export const weddingData = {
       "https://maps.google.com/maps?q=Gajraj+Palace+Mangal+Karyalay+Latur+Maharashtra&t=&z=15&ie=UTF8&iwloc=&output=embed"
   },
 
-  /**
-   * Real couple photographs converted cleanly from root HEIC/MOV originals:
-   *  - IMG_2484.HEIC -> public/images/IMG_2484.jpg
-   *  - IMG_2492.HEIC -> public/images/IMG_2492.jpg
-   *  - IMG_8326.HEIC -> public/images/IMG_8326.jpg
-   *  - IMG_2491.MOV (middle smiling frame) -> public/images/IMG_2491_moment.jpg
-   * (WhatsApp Image 2026-12-20 at 07.28.19.jpeg is the printed Marathi card, not a couple portrait.)
-   */
+  /** Single framed couple photograph (converted upright from "fianl single photo at top .jpeg") */
   gallery: {
-    heroLeft: {
-      src: "/images/IMG_2492.jpg",
-      alt: "Omkar and Neha gazing warmly into each other's eyes",
-      caption: "Two Hearts Aligned"
-    },
-    heroCenter: {
-      src: "/images/IMG_2484.jpg",
-      alt: "Omkar and Neha smiling together in traditional attire",
-      caption: "A Beautiful Beginning"
-    },
-    heroRight: {
-      src: "/images/IMG_8326.jpg",
-      alt: "Omkar and Neha holding hands",
-      caption: "Hand in Hand"
-    },
-    footerPolaroidLeft: {
-      src: "/images/IMG_2484.jpg",
-      alt: "Omkar and Neha — timeless monochrome portrait",
-      caption: "Timeless Portrait",
-      grayscale: true
-    },
-    footerPolaroidRight: {
-      src: "/images/IMG_2491_moment.jpg",
-      alt: "Omkar and Neha — joyful smiling portrait",
-      caption: "Joyful Smiles",
-      grayscale: false
+    heroSingle: {
+      src: "/images/couple-hero.jpg",
+      alt: "Omkar Ghugre and Neha Pokharkar seated together under a floral Better Together arch",
+      caption: "Better Together"
     }
-  },
-
-  story: {
-    eyebrow: "A GLIMPSE OF OUR JOURNEY",
-    heading: "Our Story",
-    subtext:
-      "Every photograph holds a cherished moment, a gentle smile, and a memory kept forever.",
-    chapters: [
-      {
-        label: "CHAPTER ONE",
-        title: "Two Hearts Aligned",
-        text:
-          "Warm smiles, intertwined hands, and a quiet promise of love and companionship as we step toward forever.",
-        image: "/images/IMG_2492.jpg",
-        imageAlt: "Omkar and Neha smiling warmly at each other"
-      },
-      {
-        label: "CHAPTER TWO",
-        title: "Gentle Gestures",
-        text:
-          "Simple moments of laughter and affection that blossomed into a lifelong bond blessed by both families.",
-        image: "/images/IMG_8326.jpg",
-        imageAlt: "Omkar looking affectionately at Neha"
-      }
-    ]
   },
 
   subEvents: [
@@ -244,7 +195,172 @@ export const weddingData = {
     enabled: false,
     whatsappNumber: "919689485568",
     prefillMessage:
-      "Namaste! We are delighted to attend Omkar and Neha's wedding on 2 February 2027."
+      "Namaste! We are delighted to attend Omkar Ghugre and Neha's wedding on 2 February 2027."
+  },
+
+  /**
+   * Authentic Marathi Patrika Content — Sourced directly from:
+   *   WhatsApp Image 2026-12-20 at 07.28.19.jpeg
+   * Override applied: निमंत्रक = चंद्रशेखर शिवराज घुगरे
+   */
+  mr: {
+    nav: {
+      welcome: "स्वागत",
+      openMenu: "मेनू उघडा",
+      closeMenu: "मेनू बंद करा",
+      paletteHeading: "रंगसंगती",
+      links: {
+        hero: "मुख्य पान",
+        saveTheDate: "मंगल तारीख",
+        invitation: "निमंत्रणपत्रिका",
+        families: "दोन्ही परिवार",
+        venue: "सोहळा व स्थळ",
+        gratitude: "सस्नेह आभार"
+      },
+      musicOn: "संगीत सुरू करा",
+      musicOff: "संगीत बंद करा"
+    },
+    welcome: {
+      eyebrow: "शुभविवाह निमंत्रण",
+      groomPrefix: "वर चि.",
+      groomFirstName: "ओंकार",
+      bridePrefix: "वधू चि. सौ. कां.",
+      brideFirstName: "नेहा",
+      connectorWord: "शुभविवाह",
+      dateLine: "मंगळवार, दि. ०२ फेब्रुवारी २०२७",
+      timeLine: "दुपारी १२:११ वा.",
+      tapToOpen: "निमंत्रण उघडण्यासाठी टॅप करा"
+    },
+    hero: {
+      eyebrow: "॥ शुभविवाह सोहळा ॥",
+      groomFullName: "ओंकार घुगरे",
+      brideFullName: "नेहा पोखरकर",
+      photoCaption: "एक सुंदर सुरुवात",
+      quote: "सप्तपदीची सात पाऊले, गुंफल्या नात्याच्या गाठी — यायलाच हवंय तुम्हाला वधू-वरांना शुभाशीर्वाद देण्यासाठी!",
+      scrollDown: "पुढे पाहण्यासाठी खाली स्क्रोल करा"
+    },
+    scratch: {
+      eyebrow: "मंगल तारीख",
+      heading: "एक खास शुभ दिवस आपली वाट पाहत आहे",
+      subtextUnrevealed: "विवाहाची मंगल तारीख पाहण्यासाठी सुवर्ण आवरण हळूवार घासा...",
+      subtextRevealed: "कृपया या आनंदमय प्रसंगी आपल्या उपस्थितीची नोंद ठेवा.",
+      foilLine1: "तारीख पाहण्यासाठी येथे घासा",
+      foilLine2: "शुभविवाह दिनांक",
+      revealButton: "तारीख पहा",
+      marriedBadge: "॥ शुभविवाह सोहळा ॥",
+      dateText: "मंगळवार, दि. ०२ फेब्रुवारी २०२७",
+      timeText: "दुपारी १२:११ वा.",
+      traditionalDate: "मिती पौष कृ. ११, शके १९४८",
+      addToCalendar: "कॅलेंडरमध्ये जतन करा",
+      calendarSaved: "कॅलेंडर नोंद जतन झाली",
+      googleCalendar: "गुगल कॅलेंडरमध्ये जोडा",
+      countdownDone: "शुभविवाह सोहळा आनंदाने साजरा होत आहे!",
+      units: {
+        days: "दिवस",
+        hours: "तास",
+        minutes: "मिनिटे",
+        seconds: "सेकंद"
+      }
+    },
+    invitation: {
+      invocationLines: [
+        "॥ श्री गजानन प्रसन्न ॥",
+        "॥ श्री तुळजाभवानी प्रसन्न ॥",
+        "॥ श्री शिव प्रसन्न ॥"
+      ],
+      eyebrow: "सस्नेह निमंत्रण",
+      title: "शुभविवाह निमंत्रणपत्रिका",
+      body: "॥ वक्रतुण्ड महाकाय सूर्यकोटि समप्रभः । निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा ॥ स.न.वि.वि., आमचे घरी श्री दरीअप्पा कृपेकरून शुभविवाह सोहळा योजिलेला आहे.",
+      note: "आपण या शुभमंगल प्रसंगी सहकुटुंब-सहपरिवार उपस्थित राहून वधू-वरास शुभाशीर्वाद द्यावेत, ही नम्र विनंती.",
+      giftNote: "कृपया, आहेर स्वीकारला जाणार नाही.",
+      groomRole: "वर चि.",
+      brideRole: "वधू चि. सौ. कां.",
+      muhuratLabel: "शुभमुहूर्त",
+      warmRegards: "आपले विनीत : घुगरे परिवार",
+      inviterLabel: "निमंत्रक : चंद्रशेखर शिवराज घुगरे"
+    },
+    families: {
+      eyebrow: "दोन्ही परिवारांचे आशीर्वाद",
+      heading: "दोन परिवार, एक सुंदर नाते",
+      groomFamilyLabel: "वर पक्ष",
+      groomLineage:
+        "कै. गंगाबाई व कै. शिवराज ईराप्पा घुगरे यांचा नातू आणि सौ. आशा व श्री. चंद्रशेखर शिवराज घुगरे यांचे सुपुत्र.",
+      groomResidence: "रा. धाराशिव, ह.मु. लातूर",
+      brideFamilyLabel: "वधू पक्ष",
+      brideLineage:
+        "कै. साखरुबाई व कै. शंकरअप्पा पोखरकर यांची नात आणि सौ. कुसुम व श्री. रामलिंगअप्पा पोखरकर यांची सुकन्या.",
+      brideResidence: "रा. अंबाजोगाई",
+      showDirectory: "संपूर्ण परिवार व स्वागतोत्सुक पहा",
+      hideDirectory: "परिवार यादी लपवा",
+      extendedHeading: "आपले विनीत",
+      extendedFamily: [
+        "सौ. सुनिता - श्री. अनिल लिंबराज घुगरे",
+        "सौ. आशा - श्री. चंद्रशेखर शिवराज घुगरे",
+        "सौ. निता - श्री. संजय लिंबराज घुगरे",
+        "सौ. विद्या - श्री. गंगाधर शिवराज घुगरे",
+        "सौ. भावना - श्री. सुशिल सुभाष घुगरे",
+        "सौ. प्रेरणा - श्री. सुधिर सुभाष घुगरे",
+        "सौ. सिमा - श्री. सुशांत सुभाष घुगरे",
+        "सौ. प्रांजली - श्री. संदीप अनिल घुगरे",
+        "गं. भा. रत्नमाला सुभाष घुगरे"
+      ],
+      familyChildren: "चि. सुरज, पियुष, शौर्य, क्षितिज व समस्त घुगरे परिवार.",
+      committeeHeading: "स्वागतोत्सुक",
+      welcomeCommittee: [
+        "श्री. दगडू विनायक खोचरे",
+        "श्री. गंगाधर शिवराज घुगरे",
+        "श्री. नागनाथ किलचे",
+        "श्री. रवि गारुळे"
+      ],
+      coordinatorsHeading: "कार्यवाहक",
+      eventCoordinators: [
+        "सोमनाथ खोचरे",
+        "आदित्य कानडे",
+        "शुभम उंबरे",
+        "पियुष घुगरे",
+        "तन्मय लामतुरे",
+        "गजानन उंबरे"
+      ]
+    },
+    venue: {
+      eyebrow: "कधी व कुठे",
+      heading: "विवाह सोहळा व स्थळ",
+      subtext: "मंगळवार, दि. ०२ फेब्रुवारी २०२७ · दुपारी १२:११ वा. · लातूर",
+      dateTitle: "विवाह दिनांक",
+      timeTitle: "शुभमुहूर्त वेळ",
+      timeNote: "आपली उपस्थिती व शुभाशीर्वाद हीच आमची अनमोल भेट",
+      venueTitle: "विवाहस्थळ",
+      venueName: "गजराज पॅलेस मंगल कार्यालय",
+      venueAddress: "बायपास रोड, पोदार शाळेजवळ, लातूर, महाराष्ट्र.",
+      getDirections: "दिशा मिळवा",
+      openInMaps: "गुगल नकाशात पहा",
+      subEvents: [
+        {
+          id: "haldi-devkarya",
+          name: "हळदी व देवकार्य",
+          date: "सोमवार, दि. ०१/०२/२०२७",
+          time: "सायंकाळी",
+          note: "विवाहस्थळी मंगलमय वातावरणात संपन्न होईल."
+        },
+        {
+          id: "wedding-main",
+          name: "शुभविवाह",
+          date: "मंगळवार, दि. ०२/०२/२०२७",
+          time: "दुपारी १२:११ वा.",
+          note: "या शुभमुहूर्तावर उपस्थित राहून वधू-वरास शुभाशीर्वाद द्यावेत."
+        }
+      ]
+    },
+    footer: {
+      heading: "सस्नेह आभार",
+      blessingQuote:
+        "हीच विनंती आपणांस घुगरे परिवाराची — वधू-वरांच्या सुखसमृद्ध सहजीवनासाठी आपली उपस्थिती व शुभाशीर्वाद हीच आमच्यासाठी सर्वात मोलाची भेट आहे.",
+      coupleLine: "ओंकार ♥ नेहा",
+      dateLine: "मंगळवार, दि. ०२ फेब्रुवारी २०२७ • दुपारी १२:११ वा.",
+      rsvpButton: "व्हॉट्सॲपवर उपस्थिती कळवा",
+      replayButton: "स्वागत पुन्हा पहा",
+      creditLine: "शुभविवाह सोहळा · आपले विनीत : घुगरे परिवार"
+    }
   }
 };
 

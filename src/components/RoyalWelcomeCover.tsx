@@ -12,15 +12,11 @@ import {
 
 interface RoyalWelcomeCoverProps {
   visible: boolean;
+  lang: "en" | "mr";
   onOpen: () => void;
 }
 
-/**
- * Screen 0 — The ONE screen with the full Brightened Royal Rajasthani Heritage Palace look:
- * luminous active-palette gradient, ornate gold corners, swaying HangingPearlTassels,
- * scalloped ivory-pearl Jharokha arch card, floating LotusCrest, and shimmer TAP TO OPEN button.
- */
-export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
+export function RoyalWelcomeCover({ visible, lang, onOpen }: RoyalWelcomeCoverProps) {
   useEffect(() => {
     if (!visible) return;
     const prevOverflow = document.body.style.overflow;
@@ -30,6 +26,9 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
     };
   }, [visible]);
 
+  const isMr = lang === "mr";
+  const mr = weddingData.mr.welcome;
+
   return (
     <AnimatePresence>
       {visible && (
@@ -37,7 +36,7 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
           key="royal-welcome-cover"
           role="dialog"
           aria-modal="true"
-          aria-label="Wedding Invitation Welcome Screen"
+          aria-label={isMr ? mr.eyebrow : "Wedding Invitation Welcome Screen"}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.03 }}
           transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
@@ -69,7 +68,6 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-20 flex w-full max-w-[390px] flex-col items-center sm:max-w-[430px]"
           >
-            {/* Outer gold backing halo matching the arch silhouette */}
             <div
               className="jharokha-arch-frame w-full p-[3px] shadow-[0_26px_64px_rgba(72,18,28,0.34)]"
               style={{
@@ -90,7 +88,7 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
                   className="mt-2 font-cinzel text-[10px] font-semibold tracking-[0.28em] sm:text-[11px]"
                   style={{ color: "var(--gold-ink)" }}
                 >
-                  {weddingData.event.eyebrow}
+                  {isMr ? mr.eyebrow : weddingData.event.eyebrow}
                 </p>
 
                 <DiamondDivider className="my-3 h-4 w-44" />
@@ -100,31 +98,31 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
                     className="font-cinzel text-[11px] font-medium tracking-[0.2em]"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {weddingData.couple.groomPrefix}
+                    {isMr ? mr.groomPrefix : weddingData.couple.groomPrefix}
                   </p>
                   <h1
                     className="font-royal-display mt-0.5 text-4xl font-bold leading-tight sm:text-[2.75rem]"
                     style={{ color: "var(--text-accent-rose)" }}
                   >
-                    {weddingData.couple.groomFirstName}
+                    {isMr ? mr.groomFirstName : weddingData.couple.groomFirstName}
                   </h1>
                   <p
                     className="my-0.5 font-royal-script text-3xl sm:text-4xl"
                     style={{ color: "var(--gold-deep)" }}
                   >
-                    {weddingData.couple.connectorWord}
+                    {isMr ? mr.connectorWord : weddingData.couple.connectorWord}
                   </p>
                   <p
                     className="font-cinzel text-[11px] font-medium tracking-[0.2em]"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {weddingData.couple.bridePrefix}
+                    {isMr ? mr.bridePrefix : weddingData.couple.bridePrefix}
                   </p>
                   <p
                     className="font-royal-display mt-0.5 text-4xl font-bold leading-tight sm:text-[2.75rem]"
                     style={{ color: "var(--text-accent-rose)" }}
                   >
-                    {weddingData.couple.brideFirstName}
+                    {isMr ? mr.brideFirstName : weddingData.couple.brideFirstName}
                   </p>
                 </div>
 
@@ -137,9 +135,9 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
                     color: "var(--text-body)",
                   }}
                 >
-                  <span>{weddingData.event.displayDate}</span>
+                  <span>{isMr ? mr.dateLine : weddingData.event.displayDate}</span>
                   <span style={{ color: "var(--gold-deep)" }}>•</span>
-                  <span>{weddingData.event.displayTime}</span>
+                  <span>{isMr ? mr.timeLine : weddingData.event.displayTime}</span>
                 </div>
 
                 <button
@@ -148,7 +146,7 @@ export function RoyalWelcomeCover({ visible, onOpen }: RoyalWelcomeCoverProps) {
                   className="royal-cta-btn mt-7 inline-flex items-center gap-2 px-8 py-3 text-xs sm:text-sm"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>TAP TO OPEN</span>
+                  <span>{isMr ? mr.tapToOpen : "TAP TO OPEN"}</span>
                 </button>
               </div>
             </div>

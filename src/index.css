@@ -54,3 +54,65 @@
 .font-royal-ui {
   font-family: var(--font-ui);
 }
+
+/* ============================================================================
+ * MARATHI (DEVANAGARI) TYPOGRAPHY — STRICTLY SCOPED TO lang="mr"
+ * Zero effect when English (lang="en") is active.
+ * ============================================================================ */
+html[lang="mr"],
+[data-lang="mr"] {
+  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* Royal high-contrast display serif strictly for big couple names */
+html[lang="mr"] .font-royal-display,
+[data-lang="mr"] .font-royal-display {
+  font-family: "Rozha One", "Noto Serif Devanagari", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+  line-height: 1.4;
+}
+
+/* Graceful traditional patrika serif for calligraphic accents & quotes */
+html[lang="mr"] .font-royal-script,
+[data-lang="mr"] .font-royal-script {
+  font-family: "Tiro Devanagari Marathi", "Noto Serif Devanagari", Georgia, serif;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+  line-height: 1.45;
+}
+
+/* Clean, refined serif for section titles & names */
+html[lang="mr"] .font-royal-heading,
+[data-lang="mr"] .font-royal-heading {
+  font-family: "Noto Serif Devanagari", "Tiro Devanagari Marathi", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0 !important;
+  line-height: 1.46;
+}
+
+/* Highly legible traditional Marathi serif for body paragraphs & lineage */
+html[lang="mr"] .font-royal-body,
+[data-lang="mr"] .font-royal-body {
+  font-family: "Tiro Devanagari Marathi", "Noto Serif Devanagari", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0 !important;
+  line-height: 1.82;
+}
+
+/* Crisp Devanagari sans-serif for pills, nav links, buttons, and labels */
+html[lang="mr"] .font-cinzel,
+[data-lang="mr"] .font-cinzel,
+html[lang="mr"] .font-royal-ui,
+[data-lang="mr"] .font-royal-ui {
+  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  line-height: 1.45;
+}
+
+html[lang="mr"] [class*="tracking-"],
+[data-lang="mr"] [class*="tracking-"] {
+  letter-spacing: 0 !important;
+}

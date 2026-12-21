@@ -4,6 +4,8 @@ import { Menu, Volume2, VolumeX, X } from "lucide-react";
 import { weddingData } from "../data/weddingData";
 
 interface RoyalNavChromeProps {
+  lang: "en" | "mr";
+  onChangeLang: (next: "en" | "mr") => void;
   activePalette: string;
   onSelectPalette: (paletteKey: string) => void;
   onReplayWelcome: () => void;
@@ -12,17 +14,9 @@ interface RoyalNavChromeProps {
   coverVisible: boolean;
 }
 
-const NAV_LINKS = [
-  { id: "hero", label: "Top" },
-  { id: "save-the-date", label: "Save The Date" },
-  { id: "invitation", label: "Invitation" },
-  { id: "families", label: "Families" },
-  { id: "story", label: "Our Story" },
-  { id: "venue", label: "Venue" },
-  { id: "gratitude", label: "Gratitude" },
-];
-
 export function RoyalNavChrome({
+  lang,
+  onChangeLang,
   activePalette,
   onSelectPalette,
   onReplayWelcome,
@@ -31,6 +25,17 @@ export function RoyalNavChrome({
   coverVisible,
 }: RoyalNavChromeProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isMr = lang === "mr";
+  const mrNav = weddingData.mr.nav;
+
+  const navLinks = [
+    { id: "hero", label: isMr ? mrNav.links.hero : "Top" },
+    { id: "save-the-date", label: isMr ? mrNav.links.saveTheDate : "Save The Date" },
+    { id: "invitation", label: isMr ? mrNav.links.invitation : "Invitation" },
+    { id: "families", label: isMr ? mrNav.links.families : "Families" },
+    { id: "venue", label: isMr ? mrNav.links.venue : "Venue" },
+    { id: "gratitude", label: isMr ? mrNav.links.gratitude : "Gratitude" },
+  ];
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -53,29 +58,65 @@ export function RoyalNavChrome({
 
   return (
     <>
-      {/* Minimal Top-Right Translucent Champagne Pill (WELCOME + Menu) */}
-      {!coverVisible && (
-        <div className="fixed right-[max(0.85rem,env(safe-area-inset-right))] top-[max(0.85rem,env(safe-area-inset-top))] z-40 flex items-center gap-1 rounded-full border border-[#DFBA6B]/65 bg-[#FFFDF7]/88 p-1 shadow-[0_8px_24px_rgba(120,48,36,0.12)] backdrop-blur-md">
+      {/* Top-Right Compact Pill: EN | मराठी + WELCOME + Menu */}
+      <div className="fixed right-[max(0.65rem,env(safe-area-inset-right))] top-[max(0.7rem,env(safe-area-inset-top))] z-[60] flex items-center gap-0.5 rounded-full border border-[#DFBA6B]/65 bg-[#FFFDF7]/90 p-1 shadow-[0_8px_24px_rgba(120,48,36,0.12)] backdrop-blur-md">
+        {/* Compact Segmented Language Toggle */}
+        <div
+          className="flex items-center rounded-full bg-[#FAF0DD]/75 p-0.5"
+          role="group"
+          aria-label="Language switcher"
+        >
           <button
             type="button"
-            onClick={onReplayWelcome}
-            className="rounded-full px-3 py-1.5 font-cinzel text-[10px] font-semibold tracking-[0.16em] transition-colors hover:bg-[#FAF0DD] sm:text-[11px]"
-            style={{ color: "var(--text-heading)" }}
+            onClick={() => onChangeLang("en")}
+            aria-pressed={!isMr}
+            className={`rounded-full px-2 py-1 font-royal-ui text-[10px] font-semibold leading-none transition-all sm:px-2.5 sm:text-[11px] ${
+              !isMr
+                ? "bg-[#91304C] text-[#FFF8EE] shadow-xs"
+                : "text-[#6D4C34] hover:text-[#8A2E4B]"
+            }`}
           >
-            WELCOME
+            EN
           </button>
-          <span className="h-4 w-px bg-[#DFBA6B]/45" aria-hidden="true" />
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open navigation menu"
-            className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[#FAF0DD]"
-            style={{ color: "var(--text-accent-rose)" }}
+            onClick={() => onChangeLang("mr")}
+            aria-pressed={isMr}
+            className={`rounded-full px-2 py-1 text-[10px] font-semibold leading-none transition-all sm:px-2.5 sm:text-[11px] ${
+              isMr
+                ? "bg-[#91304C] text-[#FFF8EE] shadow-xs"
+                : "text-[#6D4C34] hover:text-[#8A2E4B]"
+            }`}
+            style={{ fontFamily: '"Noto Sans Devanagari", system-ui, sans-serif' }}
           >
-            <Menu className="h-4 w-4" />
+            मराठी
           </button>
         </div>
-      )}
+
+        {!coverVisible && (
+          <>
+            <span className="mx-0.5 h-4 w-px bg-[#DFBA6B]/45" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onReplayWelcome}
+              className="rounded-full px-2 py-1.5 font-cinzel text-[9.5px] font-semibold tracking-[0.12em] transition-colors hover:bg-[#FAF0DD] sm:px-2.5 sm:text-[11px]"
+              style={{ color: "var(--text-heading)" }}
+            >
+              {isMr ? mrNav.welcome : "WELCOME"}
+            </button>
+            <span className="h-4 w-px bg-[#DFBA6B]/45" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={isMr ? mrNav.openMenu : "Open navigation menu"}
+              className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[#FAF0DD]"
+              style={{ color: "var(--text-accent-rose)" }}
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </>
+        )}
+      </div>
 
       {/* Slide-Over Navigation & Palette Drawer */}
       <AnimatePresence>
@@ -107,16 +148,18 @@ export function RoyalNavChrome({
                     className="font-royal-heading text-2xl font-semibold"
                     style={{ color: "var(--text-accent-rose)" }}
                   >
-                    {weddingData.couple.groomFirstName} &amp; {weddingData.couple.brideFirstName}
+                    {isMr
+                      ? `${weddingData.mr.welcome.groomFirstName} आणि ${weddingData.mr.welcome.brideFirstName}`
+                      : `${weddingData.couple.groomFirstName} & ${weddingData.couple.brideFirstName}`}
                   </p>
                   <p className="font-royal-body text-xs" style={{ color: "var(--text-muted)" }}>
-                    {weddingData.event.displayDate}
+                    {isMr ? weddingData.mr.welcome.dateLine : weddingData.event.displayDate}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label={isMr ? mrNav.closeMenu : "Close navigation menu"}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DFBA6B]/55 bg-[#FAF2E4] text-[#5C4026]"
                 >
                   <X className="h-4 w-4" />
@@ -124,7 +167,7 @@ export function RoyalNavChrome({
               </div>
 
               <nav className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto">
-                {NAV_LINKS.map((item) => (
+                {navLinks.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -144,7 +187,7 @@ export function RoyalNavChrome({
                     className="font-cinzel text-[10px] font-semibold tracking-[0.22em] uppercase"
                     style={{ color: "var(--gold-ink)" }}
                   >
-                    Color Palette
+                    {isMr ? mrNav.paletteHeading : "Color Palette"}
                   </p>
                   <div className="mt-3 grid grid-cols-1 gap-2">
                     {weddingData.theme.availablePalettes.map((pal) => {
@@ -166,7 +209,7 @@ export function RoyalNavChrome({
                             className="h-4 w-4 shrink-0 rounded-full border border-white shadow-sm"
                             style={{ backgroundColor: pal.swatch }}
                           />
-                          <span>{pal.label}</span>
+                          <span>{isMr ? pal.labelMr : pal.label}</span>
                         </button>
                       );
                     })}
@@ -178,7 +221,7 @@ export function RoyalNavChrome({
         )}
       </AnimatePresence>
 
-      {/* Single SMALL Bottom-Right Circular Music On/Off Toggle (w-10 h-10) */}
+      {/* Single SMALL Bottom-Right Circular Music On/Off Toggle (w-10 h-10) — UNTOUCHED */}
       {weddingData.theme.enableAmbientMusic && (
         <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40">
           {isMusicPlaying && (
@@ -190,8 +233,24 @@ export function RoyalNavChrome({
           <button
             type="button"
             onClick={onToggleMusic}
-            aria-label={isMusicPlaying ? "Turn music off" : "Turn music on"}
-            title={isMusicPlaying ? "Turn music off" : "Turn music on"}
+            aria-label={
+              isMusicPlaying
+                ? isMr
+                  ? mrNav.musicOff
+                  : "Turn music off"
+                : isMr
+                  ? mrNav.musicOn
+                  : "Turn music on"
+            }
+            title={
+              isMusicPlaying
+                ? isMr
+                  ? mrNav.musicOff
+                  : "Turn music off"
+                : isMr
+                  ? mrNav.musicOn
+                  : "Turn music on"
+            }
             className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#DFBA6B]/85 bg-[#FFFDF7]/90 shadow-[0_8px_22px_rgba(120,48,36,0.18)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95"
             style={{ color: isMusicPlaying ? "var(--text-accent-rose)" : "var(--text-muted)" }}
           >
